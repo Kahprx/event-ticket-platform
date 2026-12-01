@@ -403,21 +403,21 @@ Lưu ý khi dùng fork:
 
 Nguyên tắc: **ưu tiên 2D + micro-interaction, không dùng AI thiết kế, không dùng 3D/WebGL cho luồng đặt vé.** 3D chỉ cân nhắc nếu nghiệp vụ yêu cầu rõ riêng preview sân khấu/thẻ vé.
 
-### 11.2. Lịch commit 5 ngày / 1 tuần (dự kiến)
+### 11.2. Lịch commit 5 ngày / 1 tuần (có ngày cụ thể)
 
-Mỗi ngày 2–4 commit nhỏ, mỗi commit một lý do rõ. Nhánh mới tách từ `fork/main` để không dính PR #12/#14 đang mở; #15 đã merge. Review chéo bởi `Kahprx`, merge dần từng PR. PR docs cho mục 10–11 là PR riêng, không gộp vào các PR UX bên dưới.
+Hôm nay là **Thứ Ba 01/12/2026**, nên mình lấy **tuần làm việc trọn kế tiếp: Thứ Hai 07/12 → Thứ Sáu 11/12/2026**. Mỗi ngày 2–4 commit nhỏ, mỗi commit một lý do rõ. Nhánh mới tách từ `fork/main` để không dính PR #12/#14 đang mở; #15 đã merge. Review chéo bởi `Kahprx`, merge dần từng PR. PR docs cho mục 10–11 là PR riêng, không gộp vào các PR UX bên dưới.
 
-| Ngày | Dev 1 (FE/UX) | Dev 2 (BE/API/docs) | PR dự kiến |
+| Ngày cụ thể | Dev 1 (FE/UX) | Dev 2 (BE/API/docs) | PR dự kiến |
 | --- | --- | --- | --- |
-| **T2** | `ux(home): add city chips and quick date filters` | `style(tokens): refine shadows, radius and focus-visible` | #17, #18 |
+| **T2 — Mon 07/12/2026** | `ux(home): add city chips and quick date filters` | `style(tokens): refine shadows, radius and focus-visible` | #17, #18 |
 |  | `ux(common): add skeleton, empty and error states` | `a11y(common): keyboard navigation and reduced-motion` |  |
-| **T3** | `feat(event): add gallery and lineup timeline` | `feat(events): add highlights and lineup fields to seed` | #19, #20 |
+| **T3 — Tue 08/12/2026** | `feat(event): add gallery and lineup timeline` | `feat(events): add highlights and lineup fields to seed` | #19, #20 |
 |  | `feat(event): add share and add-to-calendar` | `test(events): cover new detail fields` |  |
-| **T4** | `feat(seats): add zoomable seat map with legend` | `feat(booking): expose hold expiry and seat availability` | #21, #22 |
+| **T4 — Wed 09/12/2026** | `feat(seats): add zoomable seat map with legend` | `feat(booking): expose hold expiry and seat availability` | #21, #22 |
 |  | `feat(checkout): add step indicator and sticky summary` | `test(booking): cover concurrent hold cases` |  |
-| **T5** | `feat(tickets): add wallet view with QR flip and filters` | `feat(events): add organizer, refund policy and FAQ data` | #23, #24 |
+| **T5 — Thu 10/12/2026** | `feat(tickets): add wallet view with QR flip and filters` | `feat(events): add organizer, refund policy and FAQ data` | #23, #24 |
 |  | `feat(tickets): add download, print and calendar export` | `docs(api): document new event fields` |  |
-| **T6** | `chore(responsive): polish 1440/834/390 layouts` | `test(e2e): cover discovery to booking to wallet` | #25 |
+| **T6 — Fri 11/12/2026** | `chore(responsive): polish 1440/834/390 layouts` | `test(e2e): cover discovery to booking to wallet` | #25 |
 |  | `docs: update README, PROJECT_LOG and Word` | `docs: record 4 Jira forms and 5-day log` |  |
 
-> Tổng: **5 ngày, ~14 commit, 4–5 PR**. Chưa tạo branch/PR thật cho lịch UX này; đây là kế hoạch chia commit cho 2 người. Riêng tài liệu 4 form + lịch này đã commit `9727dba` và mở **PR #16** từ `ka31203:feat/chatbot-rag`.
+> Tổng: **5 ngày từ 07/12 đến 11/12/2026, ~14 commit, 4–5 PR**. Chưa tạo branch/PR thật cho lịch UX này; đây là kế hoạch chia commit cho 2 người. Riêng tài liệu 4 form + lịch này đã commit `9727dba`, `58760d5` và mở **PR #16** từ `ka31203:feat/chatbot-rag`.
