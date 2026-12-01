@@ -27,7 +27,7 @@
 | --- | --- | --- | --- | --- | --- |
 | **Dev 1** | Frontend / UI / Chatbot | 8 | 8 | 0 | #8, #7, #15 (đều từ fork) |
 | **Dev 2** | Backend / DB / Hạ tầng / Tài liệu | 7 | 7 | 0 | #1, #9, #10, #15 (đều từ fork) |
-| **Tổng** | — | **15** | **15** | **0** | 4 PR từ fork đã merge; #15 chờ review |
+| **Tổng** | — | **15** | **15** | **0** | 5 PR từ fork đã merge (#8/#9/#10/#7/#15); #12/#14 chờ review |
 
 ### Dev 1 — đã làm gì
 
@@ -75,8 +75,8 @@
 | T11 | Dev 1 | Viết lại tài liệu thành QUY TRÌNH đầy đủ: nhiệm vụ + thời gian + commit + PR | 18/11 11:17 | xem commit cuối PR #10 | #10 | ✅ Xong |
 | T12 | Dev 2 | Thêm GitHub Actions CI (`npm ci` → `prisma generate` → build FE → syntax BE) | 19/11 ~12:53 | `3bdf01b` | #10 | ✅ Đã merge, CI pass |
 | T13 | Dev 1 | Sửa AI chatbot: hiểu tên nghệ sĩ, câu hỏi gợi ý có nghệ sĩ, hiển thị nghệ sĩ trong câu trả lời và thẻ gợi ý | 18/11 11:32 | `c4e04fa`, `32b66ec`, `463a8a9` | #7 (từ fork) | ✅ Xong |
-| T17 | Dev 2 | Chatbot RAG backend: alias ca sĩ (`Vũ.`, `Da LAB`, `nhóm MTV`), phân loại ý định ở đâu/mấy giờ/lịch diễn/giá, API `/api/chatbot/ask` có rate limit, optional Gemini, 6 test cases | 23/11 00:40 | `376c846` | #15 (từ fork) | ✅ Xong, chờ review |
-| T18 | Dev 1 | Frontend gọi API chatbot, gửi 8 lượt history, cập nhật gợi ý “Suboi có lịch diễn ở đâu và mấy giờ?”, fallback local và nhãn nguồn trả lời | 23/11 00:45 | `376c846` | #15 (từ fork) | ✅ Xong, chờ review |
+| T17 | Dev 2 | Chatbot RAG backend: alias ca sĩ (`Vũ.`, `Da LAB`, `nhóm MTV`), phân loại ý định ở đâu/mấy giờ/lịch diễn/giá, API `/api/chatbot/ask` có rate limit, optional Gemini, 6 test cases | 23/11 00:40 | `376c846` | #15 (từ fork) | ✅ Xong, đã merge qua #15 |
+| T18 | Dev 1 | Frontend gọi API chatbot, gửi 8 lượt history, cập nhật gợi ý “Suboi có lịch diễn ở đâu và mấy giờ?”, fallback local và nhãn nguồn trả lời | 23/11 00:45 | `376c846` | #15 (từ fork) | ✅ Xong, đã merge qua #15 |
 
 ---
 
@@ -151,8 +151,9 @@
 | **11:27** | Đóng PR #2, tạo 3 branch stacked và mở PR #3/#4/#5 (sau thay bằng #8/#9/#10) | PR #3/#4/#5 → #8/#9/#10 |
 | **11:32** | Fix AI chatbot: nhận diện tên nghệ sĩ, hỏi/gợi ý theo nghệ sĩ, hiển thị tên nghệ sĩ trong thẻ gợi ý | PR #6 (đã đóng) |
 | **18/11 (sau device flow)** | Thêm `ka31203` vào gh CLI, push 4 branch lên fork. Đóng PR #3/#4/#5/#6, mở lại **#7/#8/#9/#10 đều từ fork** | PR #7/#8/#9/#10 |
-| **23/11 00:45** | Nâng chatbot lên RAG: truy xuất sự kiện theo ca sĩ + ý định, trả lời gộp địa điểm/giờ/lịch diễn, không trả lời ngoài chủ đề; frontend gọi API và gửi history | PR #15 (từ fork) |
+| **23/11 00:45** | Nâng chatbot lên RAG: truy xuất sự kiện theo ca sĩ + ý định, trả lời gộp địa điểm/giờ/lịch diễn, không trả lời ngoài chủ đề; frontend gọi API và gửi history | PR #15 (từ fork, MERGED 27/11) |
 | **23/11 01:10** | Tạo form Jira riêng `Chatbot RAG Feedback` (form 35), comment link form + PR #15 vào F5-15; cập nhật docs | Jira F5 / PR #15 |
+| **01/12** | Đủ 4 form Jira theo đúng 4 loại issue: `Epic` (37), `Story` (38), `Bug` (39), `Task` (40); sửa `Story` từ Epic sang Story; ghi lịch UX/commit 5 ngày | Jira F5 |
 
 ---
 
@@ -223,13 +224,14 @@
 
 | Trường | Giá trị |
 | --- | --- |
-| Trạng thái | 🟡 **OPEN** — chờ `Kahprx` review |
+| Trạng thái | ✅ **MERGED** — merge lúc 27/11/2026 07:47 UTC |
 | Branch | `ka31203:feat/chatbot-rag` → `Kahprx:main` |
+| Merge commit | `aa0be7a` |
 | Fork | https://github.com/ka31203/event-ticket-platform |
 | Nội dung | API `/api/chatbot/ask`, RAG bám dữ liệu sự kiện, optional Gemini, 6 tests, frontend gọi API + history |
-| Kiểm tra | `npm run test -w @event-platform/backend` 6/6 pass; `npm run build -w @event-platform/frontend` pass; API test thực tế với câu hỏi gộp “ở đâu + mấy giờ” trả đủ 2 sự kiện của Suboi; CI pass run `45051620768` (sau fix `6c19d5e`) |
+| Kiểm tra | `npm run test -w @event-platform/backend` 6/6 pass; `npm run build -w @event-platform/frontend` pass; API test thực tế với câu hỏi gộp “ở đâu + mấy giờ” trả đủ 2 sự kiện của Suboi; CI pass run `45051620768` (sau fix `6c19d5e`), check cuối `45053214635` |
 
-> Đã merge theo thứ tự **PR #8 → PR #9 → PR #10 → PR #7**. Cả 4 đều từ fork; PR #3/#4/#5/#6 đã đóng để tránh trùng nội dung. Trước mỗi lần merge, PR tiếp theo được `gh pr edit --base main` để code landed thẳng vào `main`.
+> Đã merge theo thứ tự **PR #8 → PR #9 → PR #10 → PR #7 → PR #15**. Cả 5 đều từ fork; PR #3/#4/#5/#6 đã đóng để tránh trùng nội dung. Trước mỗi lần merge, PR tiếp theo được `gh pr edit --base main` để code landed thẳng vào `main`. PR #12/#14 vẫn mở.
 
 ---
 
@@ -238,14 +240,14 @@
 - **Root repo:** `C:\Users\kaqua\Downloads\web`
 - **Source FE:** `C:\Users\kaqua\Downloads\web\frontend\src` (84 files)
 - **Source BE:** `C:\Users\kaqua\Downloads\web\backend\src` (18 files)
-- **Branch làm việc:** `376c846` (từ `fork/main`); `main` đã chứa toàn bộ 4 PR đầu.
-- **HEAD / remote:** `upstream/main` = `c6fc00f` (merge PR #7), fork `ka31203/main` đồng bộ trước merge.
-- **PR đang mở:** #15 — chatbot RAG từ fork `ka31203`, chờ review chéo. #8/#9/#10/#7 đã MERGED (xem mục 5).
+- **Branch làm việc:** `9727dba` (từ `feat/chatbot-rag`, sau khi #15 merge); `main` đã chứa 5 PR từ fork.
+- **HEAD / remote:** `upstream/main` = `aa0be7a` (merge PR #15), fork `ka31203/main` = `539ab67`, fork `feat/chatbot-rag` = `9727dba`.
+- **PR đang mở:** #12 và #14 — chờ review chéo. #8/#9/#10/#7/#15 đã MERGED (xem mục 5). PR docs mới (4 form + lịch 5 ngày) sẽ mở từ `ka31203:feat/chatbot-rag`.
 - **Remote:** `upstream` → `https://github.com/Kahprx/event-ticket-platform.git`
 - **Đang chạy:** UI `http://localhost:5173/login`, API `http://localhost:5000/api/health`, PostgreSQL `:5432`
 - **Build FE:** pass (còn chunk-size warning >500 kB, không blocking)
 - **CI:** `.github/workflows/ci.yml` — `npm ci` → `prisma generate` → build FE → `node --check` backend → `npm run test -w @event-platform/backend` (6 ca chatbot RAG). PR #15 ✅ pass run `45051620768` (26s).
-- **Jira:** project **F5 (fixxo_5)** — thành viên `hanminh2709@gmail.com` Active, `F5 Sprint 1` đang **active**, 4 action item + 6 backlog + 1 Epic + 4 Story + 2 form (`Feature request`, `Chatbot RAG Feedback`) (xem mục 10). F5-15 đã có comment link PR #15 và form riêng.
+- **Jira:** project **F5 (fixxo_5)** — thành viên `hanminh2709@gmail.com` Active, `F5 Sprint 1` đang **active**, 4 action item + 6 backlog + 1 Epic + 4 Story + 7 form, trong đó đủ 4 form bắt buộc `Epic` (37), `Story` (38), `Bug` (39), `Task` (40) (xem mục 10–11). F5-15 đã có comment link PR #15 và form riêng.
 - **Tài khoản seed:**
 
 | Vai trò | Email | Mật khẩu |
@@ -269,6 +271,7 @@
 - [x] Fork thật sang `ka31203`, push 4 branch, đóng #3/#4/#5/#6, mở #7/#8/#9/#10 từ fork
 - [x] Merge lần lượt PR #8 → PR #9 → PR #10 → PR #7 vào `main` (4 PR từ fork)
 - [x] Start `F5 Sprint 1` trên Jira và đưa backlog/action/Epic/Story/Form vào project F5
+- [x] Đủ 4 form Jira `Epic` / `Story` / `Bug` / `Task` với issue type tương ứng
 
 ---
 
@@ -368,5 +371,53 @@ Lưu ý khi dùng fork:
 - Toàn bộ 14 issue F5-2…F5-11, F5-13…F5-16 đã gán `parent = F5-12`.
 - Form **`Feature request`** đã tạo trong F5: `/jira/software/projects/F5/form/1/builder`.
 - Form riêng **`Chatbot RAG Feedback`** (ID 35) tạo ngày 23/11/2026 để thu câu hỏi/phản hồi sai chủ đề của chatbot: https://kaquach62.atlassian.net/jira/software/projects/F5/form/35/builder . Đã comment link form + PR #15 vào **F5-15**.
+- **Đủ 4 form bắt buộc** (kiểm tra 01/12/2026):
+
+| Form | Issue type | ID | Link builder |
+| --- | --- | --- | --- |
+| Epic | Epic | 37 | https://kaquach62.atlassian.net/jira/software/projects/F5/form/37/builder |
+| Story | Story | 38 | https://kaquach62.atlassian.net/jira/software/projects/F5/form/38/builder |
+| Bug | Bug | 39 | https://kaquach62.atlassian.net/jira/software/projects/F5/form/39/builder |
+| Task | Task | 40 | https://kaquach62.atlassian.net/jira/software/projects/F5/form/40/builder |
+
+> Các form cũ `Feature request` (1), `Chatbot RAG Feedback` (35), `Change request` (36) vẫn giữ lại; không xoá để mất lịch sử. `Story` đã được đổi từ issue type Epic sang Story.
 
 > Git và Jira dùng chung một danh sách việc: commit/PR ở mục 3–5 tương ứng với F5-2…F5-5; backlog F5-6…F5-11 là việc làm sau khi merge.
+
+---
+
+## 11. UX đa dạng không dùng AI & lịch commit 5 ngày
+
+### 11.1. Ý tưởng UX thủ công (không sinh ảnh/nội dung bằng AI)
+
+| Nhóm | Việc làm bằng tay | Lợi ích |
+| --- | --- | --- |
+| Khám phá | Chip thành phố, chip “Hôm nay / Cuối tuần / Tháng này”, filter dính khi scroll | Vào là thấy lựa chọn nhanh |
+| Trang sự kiện | Gallery ảnh có sẵn, timeline lineup, accordion “Điểm nổi bật”, tuổi/dress code, giao thông/gửi xe | Thêm chiều sâu, gọn |
+| Hành động phụ | Chia sẻ link, thêm vào lịch `.ics`, follow ca sĩ/địa điểm, yêu thích | Tăng tương tác không cần AI |
+| Chọn ghế | Seat map **2D** có zoom, legend rõ, tooltip giá/ghế, trạng thái “đang giữ chỗ” | Đa dạng mà nhẹ, không cần 3D/WebGL |
+| Thanh toán | Step indicator, sticky order summary, promo code, toast success/error | Giảm bỏ giỏ |
+| Vé của tôi | Wallet view, thẻ vé flip bằng CSS, QR to, filter Sắp diễn/Đã qua, tải/print | “Có cảm giác” nhưng vẫn thực dụng |
+| Niềm tin | Đánh giá, organizer, chính sách hoàn vé, FAQ, “N người quan tâm” | Tăng quyết định mua |
+| Trạng thái | Skeleton, empty state có CTA, error state có nút thử lại, `reduced-motion`, `focus-visible` | Chuyên nghiệp, mobile/keyboard tốt |
+
+Nguyên tắc: **ưu tiên 2D + micro-interaction, không dùng AI thiết kế, không dùng 3D/WebGL cho luồng đặt vé.** 3D chỉ cân nhắc nếu nghiệp vụ yêu cầu rõ riêng preview sân khấu/thẻ vé.
+
+### 11.2. Lịch commit 5 ngày / 1 tuần (có ngày cụ thể)
+
+Hôm nay là **Thứ Ba 01/12/2026**, nên mình lấy **tuần làm việc trọn kế tiếp: Thứ Hai 07/12 → Thứ Sáu 11/12/2026**. Mỗi ngày 2–4 commit nhỏ, mỗi commit một lý do rõ. Nhánh mới tách từ `fork/main` để không dính PR #12/#14 đang mở; #15 đã merge. Review chéo bởi `Kahprx`, merge dần từng PR. PR docs cho mục 10–11 là PR riêng, không gộp vào các PR UX bên dưới.
+
+| Ngày cụ thể | Dev 1 (FE/UX) | Dev 2 (BE/API/docs) | PR dự kiến |
+| --- | --- | --- | --- |
+| **T2 — Mon 07/12/2026** | `ux(home): add city chips and quick date filters` | `style(tokens): refine shadows, radius and focus-visible` | #17, #18 |
+|  | `ux(common): add skeleton, empty and error states` | `a11y(common): keyboard navigation and reduced-motion` |  |
+| **T3 — Tue 08/12/2026** | `feat(event): add gallery and lineup timeline` | `feat(events): add highlights and lineup fields to seed` | #19, #20 |
+|  | `feat(event): add share and add-to-calendar` | `test(events): cover new detail fields` |  |
+| **T4 — Wed 09/12/2026** | `feat(seats): add zoomable seat map with legend` | `feat(booking): expose hold expiry and seat availability` | #21, #22 |
+|  | `feat(checkout): add step indicator and sticky summary` | `test(booking): cover concurrent hold cases` |  |
+| **T5 — Thu 10/12/2026** | `feat(tickets): add wallet view with QR flip and filters` | `feat(events): add organizer, refund policy and FAQ data` | #23, #24 |
+|  | `feat(tickets): add download, print and calendar export` | `docs(api): document new event fields` |  |
+| **T6 — Fri 11/12/2026** | `chore(responsive): polish 1440/834/390 layouts` | `test(e2e): cover discovery to booking to wallet` | #25 |
+|  | `docs: update README, PROJECT_LOG and Word` | `docs: record 4 Jira forms and 5-day log` |  |
+
+> Tổng: **5 ngày từ 07/12 đến 11/12/2026, ~14 commit, 4–5 PR**. Chưa tạo branch/PR thật cho lịch UX này; đây là kế hoạch chia commit cho 2 người. Riêng tài liệu 4 form + lịch này đã commit `9727dba`, `58760d5` và mở **PR #16** từ `ka31203:feat/chatbot-rag`.
