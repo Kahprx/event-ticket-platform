@@ -11,6 +11,7 @@ import {
 import { getEventById } from "../data/events.js";
 import { eventLocationName } from "../utils/events.js";
 import { formatDateTime, formatVnd } from "../utils/format.js";
+import { isBookingPaid } from "../utils/bookings.js";
 import { useAppStore } from "../store/appStore.js";
 import { downloadTicketFile } from "../components/BookingCard.jsx";
 import QRCodeTicket from "../components/QRCodeTicket.jsx";
@@ -52,6 +53,24 @@ export default function PaymentResultPage() {
           actionLabel="Về trang chủ"
           actionTo="/"
         />
+      </div>
+    );
+  }
+
+  if (!isBookingPaid(booking)) {
+    return (
+      <div className="container-page max-w-2xl py-12">
+        <ErrorState
+          title="Thanh toán chưa hoàn tất"
+          description="Đơn này vẫn đang chờ tiền về. Mã QR và vé chỉ được mở sau khi xác nhận thanh toán."
+          onRetry={() => window.history.back()}
+        />
+        <div className="mt-4 flex justify-center gap-2">
+          <Link to={`/payment/pending?booking=${booking.id}`} className="btn btn-primary btn-sm">
+            Tiếp tục thanh toán
+          </Link>
+          <Link to="/my-tickets" className="btn btn-ghost btn-sm">Vé của tôi</Link>
+        </div>
       </div>
     );
   }

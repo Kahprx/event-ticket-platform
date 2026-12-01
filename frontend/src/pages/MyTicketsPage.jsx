@@ -63,7 +63,7 @@ export default function MyTicketsPage() {
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-accent">Tài khoản</p>
           <h1 className="mt-1 font-display text-2xl font-extrabold text-ink-900 sm:text-[30px]">Vé của tôi</h1>
-          <p className="mt-1.5 text-[13px] text-muted">Lưu trữ vé điện tử và mã QR của các đơn đã đặt.</p>
+          <p className="mt-1.5 text-[13px] text-muted">Lưu trữ vé điện tử và mã QR của các đơn đã thanh toán.</p>
         </div>
         <Link to="/events" className="btn btn-primary btn-sm">Đặt vé khác</Link>
       </div>
@@ -106,7 +106,7 @@ export default function MyTicketsPage() {
           }
           description={
             tab === "upcoming"
-              ? "Tìm một đêm nhạc phù hợp và đặt vé để xem mã QR tại đây."
+              ? "Tìm một đêm nhạc phù hợp, đặt vé và thanh toán để xem mã QR tại đây."
               : "Các vé đã qua hoặc đã hủy sẽ được lưu lại ở đây."
           }
           actionLabel={tab === "upcoming" ? "Khám phá sự kiện" : undefined}

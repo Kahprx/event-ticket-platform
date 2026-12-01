@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { initialBookings, initialProfile } from "../data/bookings.js";
+import { buildQrValue, isBookingPaid, PAYMENT_PAID } from "../utils/bookings.js";
 import { useAuthStore } from "./authStore.js";
 
 const readLocal = (key, fallback) => {
@@ -54,6 +55,22 @@ export const useAppStore = create((set, get) => ({
       const bookings = state.bookings.map((booking) =>
         booking.id === id ? { ...booking, status: "cancelled" } : booking,
       );
+      writeLocal("sp-bookings", bookings);
+      return { bookings };
+    }),
+  // Chỉ được gọi sau khi cổng thanh toán xác nhận tiền về.
+  markBookingPaid: (id) =>
+    set((state) => {
+      const bookings = state.bookings.map((booking) => {
+        if (booking.id !== id || booking.status === "cancelled" || isBookingPaid(booking)) return booking;
+        return {
+          ...booking,
+          status: "confirmed",
+          paymentStatus: PAYMENT_PAID,
+          paidAt: new Date().toISOString(),
+          qrValue: buildQrValue(booking),
+        };
+      });
       writeLocal("sp-bookings", bookings);
       return { bookings };
     }),
