@@ -136,14 +136,15 @@ export default function CheckoutPage() {
 
     setSubmitting(true);
 
-    // Giả lập cổng thanh toán. Khi có backend, thay bằng axios.post('/bookings').
+    // Giả lập tạo đơn chờ thanh toán. Khi có backend, thay bằng API tạo order.
     setTimeout(() => {
       const firstItem = selection.items[0];
       const bookingId = createBookingCode();
       const booking = {
         id: bookingId,
         eventId: event.id,
-        status: "confirmed",
+        status: "pending",
+        paymentStatus: "PENDING",
         bookedAt: new Date().toISOString(),
         seats,
         zone: firstItem?.id || "",
@@ -160,13 +161,12 @@ export default function CheckoutPage() {
           phone: form.phone.replace(/\s/g, ""),
         },
         paymentMethod,
-        // Mã QR phải trùng mã đặt vé.
-        qrValue: `SOUNDPASS|${bookingId}|${event.id}|${seats.length ? seats.join(",") : `${firstItem?.id}x${selection.count}`}`,
+        // Không tạo qrValue ở đây. QR chỉ được sinh sau khi xác nhận PAID.
       };
 
       addBooking(booking);
       resetBooking();
-      navigate(`/payment/success?booking=${bookingId}`, { replace: true });
+      navigate(`/payment/pending?booking=${bookingId}`, { replace: true });
     }, 1100);
   };
 
