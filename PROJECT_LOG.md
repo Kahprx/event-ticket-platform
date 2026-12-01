@@ -77,6 +77,8 @@
 | T13 | Dev 1 | Sửa AI chatbot: hiểu tên nghệ sĩ, câu hỏi gợi ý có nghệ sĩ, hiển thị nghệ sĩ trong câu trả lời và thẻ gợi ý | 18/11 11:32 | `c4e04fa`, `32b66ec`, `463a8a9` | #7 (từ fork) | ✅ Xong |
 | T17 | Dev 2 | Chatbot RAG backend: alias ca sĩ (`Vũ.`, `Da LAB`, `nhóm MTV`), phân loại ý định ở đâu/mấy giờ/lịch diễn/giá, API `/api/chatbot/ask` có rate limit, optional Gemini, 6 test cases | 23/11 00:40 | `376c846` | #15 (từ fork) | ✅ Xong, đã merge qua #15 |
 | T18 | Dev 1 | Frontend gọi API chatbot, gửi 8 lượt history, cập nhật gợi ý “Suboi có lịch diễn ở đâu và mấy giờ?”, fallback local và nhãn nguồn trả lời | 23/11 00:45 | `376c846` | #15 (từ fork) | ✅ Xong, đã merge qua #15 |
+| T19 | Dev 1 | Checkout tạo đơn `PENDING`, trang chờ thanh toán chỉ xác nhận khi tiền về | 01/12 | xem commit cuối PR #17 | #17 (từ fork) | ✅ Xong |
+| T20 | Dev 1 | Chặn QR/tải vé theo `paymentStatus`, QR chỉ sinh ở `markBookingPaid` | 01/12 | xem commit cuối PR #17 | #17 (từ fork) | ✅ Xong |
 
 ---
 
@@ -153,7 +155,8 @@
 | **18/11 (sau device flow)** | Thêm `ka31203` vào gh CLI, push 4 branch lên fork. Đóng PR #3/#4/#5/#6, mở lại **#7/#8/#9/#10 đều từ fork** | PR #7/#8/#9/#10 |
 | **23/11 00:45** | Nâng chatbot lên RAG: truy xuất sự kiện theo ca sĩ + ý định, trả lời gộp địa điểm/giờ/lịch diễn, không trả lời ngoài chủ đề; frontend gọi API và gửi history | PR #15 (từ fork, MERGED 27/11) |
 | **23/11 01:10** | Tạo form Jira riêng `Chatbot RAG Feedback` (form 35), comment link form + PR #15 vào F5-15; cập nhật docs | Jira F5 / PR #15 |
-| **01/12** | Đủ 4 form Jira theo đúng 4 loại issue: `Epic` (37), `Story` (38), `Bug` (39), `Task` (40); sửa `Story` từ Epic sang Story; ghi lịch UX/commit 5 ngày | Jira F5 |
+| **01/12** | Đủ 4 form Jira theo đúng 4 loại issue: `Epic` (37), `Story` (38), `Bug` (39), `Task` (40); sửa `Story` từ Epic sang Story; ghi lịch UX/commit 5 ngày | Jira F5 / PR #16 |
+| **01/12** | Chặn QR theo thanh toán: checkout chỉ tạo đơn `PENDING`, xác nhận tiền xong mới sinh QR; test browser luồng chờ → PAID → QR | PR #17 (từ fork) |
 
 ---
 
@@ -242,7 +245,7 @@
 - **Source BE:** `C:\Users\kaqua\Downloads\web\backend\src` (18 files)
 - **Branch làm việc:** `9727dba` (từ `feat/chatbot-rag`, sau khi #15 merge); `main` đã chứa 5 PR từ fork.
 - **HEAD / remote:** `upstream/main` = `aa0be7a` (merge PR #15), fork `ka31203/main` = `539ab67`, fork `feat/chatbot-rag` = `9727dba`.
-- **PR đang mở:** #12 và #14 — chờ review chéo. #8/#9/#10/#7/#15 đã MERGED (xem mục 5). PR docs mới (4 form + lịch 5 ngày) sẽ mở từ `ka31203:feat/chatbot-rag`.
+- **PR đang mở:** #12 và #14 — chờ review chéo. #8/#9/#10/#7/#15/#16 đã MERGED (xem mục 5). PR #17 (chặn QR theo thanh toán) mở từ `ka31203:feat/payment-gated-tickets`.
 - **Remote:** `upstream` → `https://github.com/Kahprx/event-ticket-platform.git`
 - **Đang chạy:** UI `http://localhost:5173/login`, API `http://localhost:5000/api/health`, PostgreSQL `:5432`
 - **Build FE:** pass (còn chunk-size warning >500 kB, không blocking)
@@ -409,15 +412,35 @@ Hôm nay là **Thứ Ba 01/12/2026**, nên mình lấy **tuần làm việc tr�
 
 | Ngày cụ thể | Dev 1 (FE/UX) | Dev 2 (BE/API/docs) | PR dự kiến |
 | --- | --- | --- | --- |
-| **T2 — Mon 07/12/2026** | `ux(home): add city chips and quick date filters` | `style(tokens): refine shadows, radius and focus-visible` | #17, #18 |
+| **T2 — Mon 07/12/2026** | `ux(home): add city chips and quick date filters` | `style(tokens): refine shadows, radius and focus-visible` | #18, #19 |
 |  | `ux(common): add skeleton, empty and error states` | `a11y(common): keyboard navigation and reduced-motion` |  |
-| **T3 — Tue 08/12/2026** | `feat(event): add gallery and lineup timeline` | `feat(events): add highlights and lineup fields to seed` | #19, #20 |
+| **T3 — Tue 08/12/2026** | `feat(event): add gallery and lineup timeline` | `feat(events): add highlights and lineup fields to seed` | #20, #21 |
 |  | `feat(event): add share and add-to-calendar` | `test(events): cover new detail fields` |  |
-| **T4 — Wed 09/12/2026** | `feat(seats): add zoomable seat map with legend` | `feat(booking): expose hold expiry and seat availability` | #21, #22 |
+| **T4 — Wed 09/12/2026** | `feat(seats): add zoomable seat map with legend` | `feat(booking): expose hold expiry and seat availability` | #22, #23 |
 |  | `feat(checkout): add step indicator and sticky summary` | `test(booking): cover concurrent hold cases` |  |
-| **T5 — Thu 10/12/2026** | `feat(tickets): add wallet view with QR flip and filters` | `feat(events): add organizer, refund policy and FAQ data` | #23, #24 |
+| **T5 — Thu 10/12/2026** | `feat(tickets): add wallet view with QR flip and filters` | `feat(events): add organizer, refund policy and FAQ data` | #24, #25 |
 |  | `feat(tickets): add download, print and calendar export` | `docs(api): document new event fields` |  |
-| **T6 — Fri 11/12/2026** | `chore(responsive): polish 1440/834/390 layouts` | `test(e2e): cover discovery to booking to wallet` | #25 |
+| **T6 — Fri 11/12/2026** | `chore(responsive): polish 1440/834/390 layouts` | `test(e2e): cover discovery to booking to wallet` | #26 |
 |  | `docs: update README, PROJECT_LOG and Word` | `docs: record 4 Jira forms and 5-day log` |  |
 
-> Tổng: **5 ngày từ 07/12 đến 11/12/2026, ~14 commit, 4–5 PR**. Chưa tạo branch/PR thật cho lịch UX này; đây là kế hoạch chia commit cho 2 người. Riêng tài liệu 4 form + lịch này đã commit `9727dba`, `58760d5` và mở **PR #16** từ `ka31203:feat/chatbot-rag`.
+> Tổng: **5 ngày từ 07/12 đến 11/12/2026, ~14 commit, 4–5 PR**. Chưa tạo branch/PR thật cho lịch UX này; đây là kế hoạch chia commit cho 2 người. Riêng tài liệu 4 form + lịch này đã commit `9727dba`, `58760d5` và mở **PR #16** từ `ka31203:feat/chatbot-rag` (đã merge `da9d3e1`).
+
+---
+
+## 12. Chặn QR cho đến khi thanh toán xong
+
+**Yêu cầu:** người dùng chỉ được coi vé / quét QR sau khi tiền về, không phải lúc bấm “Đặt vé”.
+
+### Cách làm
+
+1. `CheckoutPage` tạo booking với `status: "pending"`, `paymentStatus: "PENDING"` và **không lưu `qrValue`**.
+2. Điều hướng sang `/payment/pending?booking=<id>` — trang “Chờ thanh toán”, hiện số tiền, phương thức, mã đơn và nút **Tôi đã thanh toán xong**.
+3. Store `markBookingPaid(id)` chỉ chạy sau bước xác nhận: đổi `status: "confirmed"`, `paymentStatus: "PAID"`, lưu `paidAt` và sinh `qrValue` bằng `buildQrValue()`.
+4. `isBookingPaid()` là cổng kiểm tra duy nhất, dùng ở `BookingCard`, `PaymentResultPage`, `downloadTicketFile()`. Đơn `PENDING` không có nút “Xem QR”, không tải vé, vào thẳng `/payment/success` cũng bị chặn.
+5. Vé mẫu cũ không có `paymentStatus` vẫn được coi là đã thanh toán để không mất dữ liệu demo.
+
+### Kiểm tra thực tế
+
+- Build FE pass (`npm run build -w @event-platform/frontend`).
+- Browser: đơn `TEST-PENDING-1` lúc chờ không có nội dung QR; sau khi bấm xác nhận, localStorage có `paymentStatus: "PAID"`, `qrValue: SOUNDPASS|TEST-PENDING-1|hcm-music-night|A-04`, trang success hiện “MÃ SOÁT VÉ”. Test booking đã xóa khỏi localStorage sau khi kiểm tra.
+- Khi API thanh toán thật từ PR #14 merge, chỉ cần thay `markBookingPaid()` bằng `POST /api/payments/confirm`; phần còn lại giữ nguyên.
