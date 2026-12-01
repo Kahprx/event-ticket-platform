@@ -444,3 +444,27 @@ Hôm nay là **Thứ Ba 01/12/2026**, nên mình lấy **tuần làm việc tr�
 - Build FE pass (`npm run build -w @event-platform/frontend`).
 - Browser: đơn `TEST-PENDING-1` lúc chờ không có nội dung QR; sau khi bấm xác nhận, localStorage có `paymentStatus: "PAID"`, `qrValue: SOUNDPASS|TEST-PENDING-1|hcm-music-night|A-04`, trang success hiện “MÃ SOÁT VÉ”. Test booking đã xóa khỏi localStorage sau khi kiểm tra.
 - Khi API thanh toán thật từ PR #14 merge, chỉ cần thay `markBookingPaid()` bằng `POST /api/payments/confirm`; phần còn lại giữ nguyên.
+
+---
+
+## 13. Bắt buộc số thẻ & nội dung chuyển khoản
+
+### Thẻ ngân hàng
+
+- Khi chọn `Thẻ ngân hàng`, `CheckoutPage` hiện bắt buộc: **Số thẻ \***, **Tên chủ thẻ \***, **Hạn thẻ \*** (MM/YY), **CVV \***.
+- `validatePayment()` chặn submit nếu số thẻ không có 12–19 chữ số hoặc các trường còn thiếu/sai định dạng.
+- Chỉ lưu `paymentDetail.cardLast4` và `holder` vào booking; **không lưu toàn bộ số thẻ/CVV** vào localStorage.
+- Trang `/payment/pending` hiện `Thẻ •••• 4242 · NGUYEN VAN A` và nút **Xác nhận thanh toán thẻ** trước khi sinh QR.
+
+### Chuyển khoản ngân hàng
+
+- `orderCode` được tạo một lần ngay khi mở checkout để dùng làm nội dung CK: `SOUNDPASS <orderCode>`.
+- Khi chọn `Chuyển khoản`, UI hiện cùng lúc: ngân hàng, số tài khoản, chủ tài khoản, **số tiền** và **nội dung chuyển khoản \***, kèm 2 nút copy.
+- Checkbox bắt buộc: “Tôi đã chuyển đúng `<số tiền>` với nội dung `<SOUNDPASS ...>`.” Nếu không tick thì không submit được.
+- Trang chờ thanh toán cũng hiện lại số tiền + nội dung CK và nút **Copy nội dung CK**, nút xác nhận đổi thành **Tôi đã chuyển khoản xong**.
+
+### Kiểm tra thực tế
+
+- Build FE pass (`npm run build -w @event-platform/frontend`).
+- Browser: bỏ trống số thẻ → hiện “Vui lòng nhập số thẻ hợp lệ (12–19 chữ số).”; nhập `4242 4242 4242 4242` → đơn pending lưu `cardLast4: "4242"`, trang chờ hiện `•••• 4242`.
+- Browser: chọn `Chuyển khoản` → hiện `Số tiền 916.980 ₫` cùng `Nội dung chuyển khoản SOUNDPASS BK-2612-5621` và checkbox xác nhận đúng nội dung.
