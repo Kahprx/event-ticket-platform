@@ -468,3 +468,20 @@ Hôm nay là **Thứ Ba 01/12/2026**, nên mình lấy **tuần làm việc tr�
 - Build FE pass (`npm run build -w @event-platform/frontend`).
 - Browser: bỏ trống số thẻ → hiện “Vui lòng nhập số thẻ hợp lệ (12–19 chữ số).”; nhập `4242 4242 4242 4242` → đơn pending lưu `cardLast4: "4242"`, trang chờ hiện `•••• 4242`.
 - Browser: chọn `Chuyển khoản` → hiện `Số tiền 916.980 ₫` cùng `Nội dung chuyển khoản SOUNDPASS BK-2612-5621` và checkbox xác nhận đúng nội dung.
+
+---
+
+## 14. QR thanh toán trên trang chờ
+
+- `buildPaymentQrValue()` tạo QR **thanh toán**, khác `buildQrValue()` của QR vé.
+- QR thanh toán luôn kèm `total` + nội dung đối soát `SOUNDPASS <mã đơn>`:
+  - MoMo: `MOMO|<id>|<amount>|<note>`
+  - VNPay: `VNPAY|<id>|<amount>|<note>`
+  - Chuyển khoản: `BANK|<ngân hàng>|<STK>|<chủ TK>|<amount>|<note>`
+- `PaymentPendingPage` hiện QR này cho MoMo/VNPay/chuyển khoản; thẻ ngân hàng dùng form nhập số thẻ nên không QR.
+- QR vé vẫn bị chặn tới khi xác nhận `PAID`.
+
+### Kiểm tra thực tế
+
+- Build FE pass.
+- Browser: đơn MoMo pending `BK-2612-1267` hiện “MÃ QR THANH TOÁN MOMO”, `610.980 ₫` và `SOUNDPASS BK-2612-1267`.

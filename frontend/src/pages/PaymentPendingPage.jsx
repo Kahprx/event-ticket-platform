@@ -3,8 +3,9 @@ import { ArrowRight, CheckCircle2, Clock3, Copy, CreditCard, MapPin, ShieldCheck
 import { getEventById } from "../data/events.js";
 import { eventLocationName } from "../utils/events.js";
 import { formatDateTime, formatVnd } from "../utils/format.js";
-import { isBookingPaid } from "../utils/bookings.js";
+import { buildPaymentQrValue, isBookingPaid } from "../utils/bookings.js";
 import { useAppStore } from "../store/appStore.js";
+import QRCodeTicket from "../components/QRCodeTicket.jsx";
 import EmptyState from "../components/EmptyState.jsx";
 import Stepper from "../components/Stepper.jsx";
 
@@ -20,6 +21,7 @@ export default function PaymentPendingPage() {
   const isCard = booking?.paymentMethod === "Thẻ ngân hàng";
   const isTransfer = booking?.paymentMethod === "Chuyển khoản";
   const transferNote = detail.transferNote || `SOUNDPASS ${booking?.id || ""}`;
+  const paymentQrValue = buildPaymentQrValue(booking);
 
   const copyText = async (text) => {
     try {
@@ -142,6 +144,20 @@ export default function PaymentPendingPage() {
               </div>
             )}
           </div>
+
+          {!isCard && paymentQrValue && (
+            <div className="flex flex-col items-center rounded-lg border border-line bg-white p-4 text-center">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-2">
+                Mã QR thanh toán {booking.paymentMethod}
+              </p>
+              <QRCodeTicket value={paymentQrValue} size={148} className="mt-3" />
+              <p className="mt-3 text-[12px] leading-5 text-muted">
+                Quét mã, chuyển đúng <strong className="text-ink-900">{formatVnd(booking.total)}</strong> với nội dung{" "}
+                <strong className="font-mono text-accent-dark">{transferNote}</strong>.
+              </p>
+              <p className="mt-1 text-[11px] text-muted-2">Demo QR để đối soát giao diện, không thanh toán qua app thật.</p>
+            </div>
+          )}
 
           <div className="flex items-start gap-2 rounded-lg border border-line px-4 py-3 text-[12px] leading-5 text-muted">
             <ShieldCheck size={16} className="mt-0.5 shrink-0 text-success" />
