@@ -1,5 +1,5 @@
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, CheckCircle2, Clock3, MapPin, ShieldCheck } from "lucide-react";
+import { ArrowRight, CheckCircle2, Clock3, Copy, CreditCard, MapPin, ShieldCheck } from "lucide-react";
 import { getEventById } from "../data/events.js";
 import { eventLocationName } from "../utils/events.js";
 import { formatDateTime, formatVnd } from "../utils/format.js";
@@ -16,6 +16,19 @@ export default function PaymentPendingPage() {
   const markBookingPaid = useAppStore((state) => state.markBookingPaid);
   const pushToast = useAppStore((state) => state.pushToast);
   const event = booking ? getEventById(booking.eventId) : null;
+  const detail = booking?.paymentDetail || {};
+  const isCard = booking?.paymentMethod === "Thẻ ngân hàng";
+  const isTransfer = booking?.paymentMethod === "Chuyển khoản";
+  const transferNote = detail.transferNote || `SOUNDPASS ${booking?.id || ""}`;
+
+  const copyText = async (text) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      pushToast({ type: "success", title: "Đã sao chép", message: text });
+    } catch {
+      pushToast({ type: "error", title: "Không sao chép được", message: "Vui lòng chọn và copy thủ công." });
+    }
+  };
 
   if (!booking || !event) {
     return (
@@ -74,7 +87,7 @@ export default function PaymentPendingPage() {
             Chờ thanh toán
           </h1>
           <p className="mt-2 max-w-md text-[13px] leading-6 text-muted">
-            Chỗ đã được giữ. Vui lòng chuyển khoản/qua ví <strong>{booking.paymentMethod}</strong> rồi bấm xác nhận.
+            Chỗ đã được giữ. Vui lòng hoàn tất thanh toán qua <strong>{booking.paymentMethod}</strong> rồi bấm xác nhận.
             Mã QR sẽ chỉ được tạo sau khi tiền về.
           </p>
           <div className="mt-4 rounded-lg border border-line bg-white px-4 py-2.5">
@@ -94,9 +107,40 @@ export default function PaymentPendingPage() {
             </p>
           </div>
 
-          <div className="flex items-center justify-between rounded-lg bg-paper/70 px-4 py-3">
-            <span className="text-[13px] text-muted">Số tiền cần thanh toán</span>
-            <span className="font-display text-xl font-extrabold text-ink-900">{formatVnd(booking.total)}</span>
+          <div className="rounded-lg bg-paper/70 px-4 py-3">
+            <div className="flex items-center justify-between">
+              <span className="text-[13px] text-muted">Số tiền cần thanh toán</span>
+              <span className="font-display text-xl font-extrabold text-ink-900">{formatVnd(booking.total)}</span>
+            </div>
+            {isCard && (
+              <div className="mt-2 flex items-center gap-2 border-t border-line pt-2 text-[12px] text-muted">
+                <CreditCard size={14} className="shrink-0 text-accent" />
+                Thẻ <strong className="font-mono text-ink-900">•••• {detail.cardLast4 || "----"}</strong>
+                {detail.holder && <span className="truncate">· {detail.holder}</span>}
+              </div>
+            )}
+            {isTransfer && (
+              <div className="mt-2 border-t border-line pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                  <span className="text-muted">Ngân hàng / STK</span>
+                  <span className="font-semibold text-ink-900">
+                    {detail.bank || "SCB"} · <span className="font-mono">{detail.account || "1900 2026 88"}</span>
+                  </span>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                  <span className="text-muted">Nội dung chuyển khoản</span>
+                  <span className="font-mono font-bold text-accent-dark">{transferNote}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => copyText(transferNote)}
+                  className="btn btn-secondary btn-sm mt-2"
+                >
+                  <Copy size={13} />
+                  Copy nội dung CK
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="flex items-start gap-2 rounded-lg border border-line px-4 py-3 text-[12px] leading-5 text-muted">
@@ -109,7 +153,11 @@ export default function PaymentPendingPage() {
 
           <button type="button" onClick={confirmPayment} className="btn btn-primary btn-block">
             <CheckCircle2 size={16} />
-            Tôi đã thanh toán xong
+            {isCard
+              ? "Xác nhận thanh toán thẻ"
+              : isTransfer
+                ? "Tôi đã chuyển khoản xong"
+                : "Tôi đã thanh toán xong"}
           </button>
           <div className="flex justify-center gap-2">
             <Link to="/checkout" className="btn btn-ghost btn-sm">Quay lại thanh toán</Link>
