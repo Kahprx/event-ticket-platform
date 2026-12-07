@@ -1,4 +1,4 @@
-{
+﻿{
   "name": "@event-platform/backend",
   "version": "1.0.0",
   "private": true,
@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
+    "start:render": "prisma migrate deploy && node src/server.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",

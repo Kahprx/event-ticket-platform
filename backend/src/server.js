@@ -1,8 +1,8 @@
-import { app } from "./app.js";
+﻿import { app } from "./app.js";
 import { env } from "./config/env.js";
 import { prisma } from "./lib/prisma.js";
 
-const server = app.listen(env.PORT, () => console.log(`API listening on http://localhost:${env.PORT}`));
+const server = app.listen(env.PORT, "0.0.0.0", () => console.log(`API listening on port ${env.PORT}`));
 
 async function shutdown(signal) {
   console.log(`${signal} received; shutting down`);
