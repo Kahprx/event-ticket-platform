@@ -1,6 +1,15 @@
 // Luồng vé: QR chỉ tồn tại sau khi đơn ở trạng thái PAID.
+import { buildVietQrPayload } from "./vietqr.js";
+
 export const PAYMENT_PAID = "PAID";
 export const PAYMENT_PENDING = "PENDING";
+
+export const BANK_ACCOUNT = {
+  bank: "MB Bank (Ngân hàng Quân đội)",
+  bin: "970422",
+  account: "0001165164898",
+  holder: "QUACH MANH KHA",
+};
 
 export const isBookingPaid = (booking) => {
   if (!booking) return false;
@@ -23,13 +32,32 @@ export const buildPaymentQrValue = (booking) => {
   if (!booking) return "";
   const detail = booking.paymentDetail || {};
   const note = detail.transferNote || `SOUNDPASS ${booking.id}`;
-  const amount = String(booking.total || 0);
+  const account = (detail.account || BANK_ACCOUNT.account).replace(/\s/g, "");
+  const bin = detail.bin || BANK_ACCOUNT.bin;
 
-  if (booking.paymentMethod === "Chuyển khoản") {
-    const account = (detail.account || "").replace(/\s/g, "");
-    return `BANK|${detail.bank || "SCB"}|${account}|${detail.holder || ""}|${amount}|${note}`;
+  // VietQR (Napas/EMVCo) - app ngân hàng quét được, tự điền STK + số tiền + nội dung.
+  if (booking.paymentMethod === "Chuyển khoản" || booking.paymentMethod === "MoMo" || booking.paymentMethod === "VNPay") {
+    return buildVietQrPayload({
+      bankBin: bin,
+      accountNumber: account,
+      amount: booking.total || 0,
+      note,
+      merchantName: "SOUNDPASS",
+      merchantCity: "HO CHI MINH",
+    });
   }
-  if (booking.paymentMethod === "MoMo") return `MOMO|${booking.id}|${amount}|${note}`;
-  if (booking.paymentMethod === "VNPay") return `VNPAY|${booking.id}|${amount}|${note}`;
   return "";
+};
+
+// Ảnh VietQR thật từ img.vietqr.io - app ngân hàng nào cũng quét được.
+export const buildVietQrImageUrl = (booking) => {
+  if (!booking) return "";
+  const detail = booking.paymentDetail || {};
+  const note = detail.transferNote || `SOUNDPASS ${booking.id}`;
+  const account = (detail.account || BANK_ACCOUNT.account).replace(/\s/g, "");
+  const bin = detail.bin || BANK_ACCOUNT.bin;
+  const amount = Math.round(Number(booking.total) || 0);
+  const name = encodeURIComponent(detail.holder || BANK_ACCOUNT.holder);
+  const addInfo = encodeURIComponent(note);
+  return `https://img.vietqr.io/image/${bin}-${account}-compact2.png?amount=${amount}&addInfo=${addInfo}&accountName=${name}`;
 };
