@@ -1,179 +1,72 @@
-import { Link, useParams, useSearchParams } from "react-router-dom";
-import {
-  ArrowRight,
-  CalendarDays,
-  CheckCircle2,
-  Download,
-  MapPin,
-  QrCode,
-  Ticket,
-} from "lucide-react";
-import { getEventById } from "../data/events.js";
-import { eventLocationName } from "../utils/events.js";
-import { formatDateTime, formatVnd } from "../utils/format.js";
-import { isBookingPaid } from "../utils/bookings.js";
-import { useAppStore } from "../store/appStore.js";
-import { downloadTicketFile } from "../components/BookingCard.jsx";
-import QRCodeTicket from "../components/QRCodeTicket.jsx";
-import EmptyState from "../components/EmptyState.jsx";
-import ErrorState from "../components/ErrorState.jsx";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { CheckCircle2, Clock3, XCircle } from "lucide-react";
+import { api } from "../services/api.js";
+import { useAuthStore } from "../store/authStore.js";
+import { formatVnd } from "../utils/format.js";
 import Stepper from "../components/Stepper.jsx";
+import { useAppStore } from "../store/appStore.js";
 
 export default function PaymentResultPage() {
-  const { result = "success" } = useParams();
   const [params] = useSearchParams();
-  const bookings = useAppStore((state) => state.bookings);
-  const bookingId = params.get("booking");
-  const booking = bookings.find((item) => item.id === bookingId);
-  const event = booking ? getEventById(booking.eventId) : null;
+  const orderCode = params.get("order") || params.get("orderId") || params.get("booking");
+  const token = useAuthStore((state) => state.token);
+  const [order, setOrder] = useState(null);
+  const [error, setError] = useState("");
 
-  if (result === "failed") {
-    return (
-      <div className="container-page max-w-2xl py-12">
-        <ErrorState
-          title="Thanh toán chưa hoàn tất"
-          description="Giao dịch không thành công hoặc đã bị hủy. Chỗ giữ sẽ được giải phóng sau 10 phút."
-          onRetry={() => window.history.back()}
-        />
-        <div className="mt-4 flex justify-center gap-2">
-          <Link to="/events" className="btn btn-secondary btn-sm">Về danh sách sự kiện</Link>
-          <Link to="/my-tickets" className="btn btn-ghost btn-sm">Xem vé của tôi</Link>
-        </div>
-      </div>
-    );
+  useEffect(() => {
+    if (!orderCode || !token) return undefined;
+    let active = true;
+    const refresh = async () => {
+      try {
+        const response = await api.get(`/orders/${encodeURIComponent(orderCode)}`);
+        const raw = response.data?.data || response.data;
+        const data = raw.order || raw;
+        if (active) {
+          setOrder(data);
+          if (data.paymentStatus === "PAID") {
+            const booking = { ...data, id: data.id || data.orderCode, eventId: data.eventId || data.event?.id, total: data.total ?? data.totalAmount, seats: data.seats || [], status: "confirmed", paymentStatus: "PAID", paymentMethod: "MoMo", qrValue: data.qrValue || data.ticketCodes?.[0] || "", zoneName: data.zoneName || data.items?.map((item) => item.name).join(", ") || data.event?.title, bookedAt: data.bookedAt || new Date().toISOString(), customer: {} };
+            const current = useAppStore.getState().bookings;
+            if (!current.some((item) => item.id === booking.id)) useAppStore.getState().addBooking(booking);
+          }
+        }
+      } catch (requestError) {
+        if (active) setError(requestError.response?.data?.message || "Không tải được trạng thái đơn hàng.");
+      }
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 3000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [orderCode, token]);
+
+  if (!orderCode || error && !order) {
+    return <div className="container-page max-w-2xl py-12 text-center"><h1 className="text-xl font-bold">Không thể kiểm tra đơn hàng</h1><p className="mt-2 text-muted">{error || "Đường dẫn trả về MoMo thiếu mã đơn. Hãy vào Vé của tôi để kiểm tra."}</p><Link to="/my-tickets" className="btn btn-primary mt-5">Vé của tôi</Link></div>;
   }
+  if (!order) return <div className="container-page py-12 text-center text-muted">Đang đối chiếu thanh toán với máy chủ… {error}</div>;
 
-  if (!booking || !event) {
-    return (
-      <div className="container-page py-12">
-        <EmptyState
-          icon={Ticket}
-          title="Không tìm thấy đơn đặt vé"
-          description="Liên kết này có thể đã hết hạn hoặc mã đặt vé không đúng."
-          actionLabel="Về trang chủ"
-          actionTo="/"
-        />
-      </div>
-    );
-  }
-
-  if (!isBookingPaid(booking)) {
-    return (
-      <div className="container-page max-w-2xl py-12">
-        <ErrorState
-          title="Thanh toán chưa hoàn tất"
-          description="Đơn này vẫn đang chờ tiền về. Mã QR và vé chỉ được mở sau khi xác nhận thanh toán."
-          onRetry={() => window.history.back()}
-        />
-        <div className="mt-4 flex justify-center gap-2">
-          <Link to={`/payment/pending?booking=${booking.id}`} className="btn btn-primary btn-sm">
-            Tiếp tục thanh toán
-          </Link>
-          <Link to="/my-tickets" className="btn btn-ghost btn-sm">Vé của tôi</Link>
-        </div>
-      </div>
-    );
-  }
-
+  const paid = order.paymentStatus === "PAID";
+  const failed = order.paymentStatus === "FAILED";
   return (
-    <div className="container-page max-w-3xl py-9 sm:py-12">
-      <div className="mb-7 flex justify-center">
-        <Stepper current={2} />
-      </div>
-
-      <div className="card overflow-hidden">
-        <div className="flex flex-col items-center border-b border-line bg-success-soft/60 px-6 py-8 text-center">
-          <span className="grid h-14 w-14 place-items-center rounded-full bg-success text-white">
-            <CheckCircle2 size={28} />
-          </span>
-          <h1 className="mt-4 font-display text-2xl font-extrabold text-ink-900 sm:text-[28px]">
-            Đặt vé thành công!
-          </h1>
-          <p className="mt-2 max-w-md text-[13px] leading-6 text-muted">
-            Vé điện tử đã được lưu trong tài khoản của bạn. Xuất trình mã QR tại cổng soát vé.
-          </p>
-          <div className="mt-4 rounded-lg border border-success/25 bg-white px-4 py-2.5">
-            <p className="text-[11px] uppercase tracking-wide text-muted-2">Mã đặt vé</p>
-            <p className="mt-0.5 font-mono text-[16px] font-bold text-ink-900">{booking.id}</p>
-          </div>
+    <div className="container-page max-w-2xl py-9 sm:py-12">
+      <div className="mb-7 flex justify-center"><Stepper current={paid ? 2 : 1} /></div>
+      <div className="card p-7 text-center sm:p-9">
+        <span className={`mx-auto grid h-14 w-14 place-items-center rounded-full ${paid ? "bg-success" : failed ? "bg-danger" : "bg-warning"} text-white`}>
+          {paid ? <CheckCircle2 size={28} /> : failed ? <XCircle size={28} /> : <Clock3 size={28} />}
+        </span>
+        <h1 className="mt-4 font-display text-2xl font-extrabold text-ink-900">{paid ? "Thanh toán thành công" : failed ? "Thanh toán chưa hoàn tất" : "Đang chờ xác nhận thanh toán"}</h1>
+        <p className="mt-2 text-[13px] leading-6 text-muted">{paid ? "MoMo đã xác nhận giao dịch. Vé điện tử hiện có trong tài khoản của bạn." : failed ? "Giao dịch bị từ chối hoặc đã hết hạn. Chỗ giữ vé đã được giải phóng." : "Trang tự cập nhật khi máy chủ xác nhận giao dịch từ MoMo."}</p>
+        <div className="mx-auto mt-5 max-w-sm rounded-lg bg-paper px-4 py-3 text-left text-[13px]">
+          <div className="flex justify-between gap-3"><span className="text-muted">Mã đơn</span><strong className="font-mono">{order.orderCode}</strong></div>
+          <div className="mt-2 flex justify-between gap-3"><span className="text-muted">Sự kiện</span><strong className="text-right">{order.event?.title || "Sự kiện"}</strong></div>
+          <div className="mt-2 flex justify-between gap-3"><span className="text-muted">Tổng tiền</span><strong>{formatVnd(order.total ?? order.totalAmount)}</strong></div>
         </div>
-
-        <div className="grid gap-6 p-5 sm:grid-cols-[minmax(0,1fr)_150px] sm:p-6">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-2">Thông tin sự kiện</p>
-            <h2 className="mt-1.5 text-[17px] font-bold text-ink-900">{event.name}</h2>
-            <p className="mt-1 text-[13px] text-muted">{event.artist}</p>
-
-            <ul className="mt-4 space-y-2.5 text-[13px]">
-              <li className="flex gap-2.5">
-                <CalendarDays size={16} className="mt-0.5 shrink-0 text-accent" />
-                <span>{formatDateTime(event.date, event.time)}</span>
-              </li>
-              <li className="flex gap-2.5">
-                <MapPin size={16} className="mt-0.5 shrink-0 text-accent" />
-                <span>
-                  {event.venue}, {eventLocationName(event)}
-                  <span className="block text-[12px] text-muted">{event.address}</span>
-                </span>
-              </li>
-            </ul>
-
-            <hr className="divider my-4" />
-
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-[13px]">
-              <div>
-                <dt className="text-muted">Khu vực / loại vé</dt>
-                <dd className="mt-0.5 font-semibold text-ink-900">{booking.zoneName}</dd>
-              </div>
-              <div>
-                <dt className="text-muted">Số lượng</dt>
-                <dd className="mt-0.5 font-semibold text-ink-900">{booking.quantity} vé</dd>
-              </div>
-              {booking.seats.length > 0 && (
-                <div className="col-span-2">
-                  <dt className="text-muted">Ghế</dt>
-                  <dd className="mt-0.5 font-mono font-semibold text-ink-900">{booking.seats.join(", ")}</dd>
-                </div>
-              )}
-              <div>
-                <dt className="text-muted">Thanh toán</dt>
-                <dd className="mt-0.5 font-semibold text-ink-900">{booking.paymentMethod}</dd>
-              </div>
-              <div>
-                <dt className="text-muted">Tổng tiền</dt>
-                <dd className="mt-0.5 font-bold text-ink-900">{formatVnd(booking.total)}</dd>
-              </div>
-            </dl>
-          </div>
-
-          <div className="flex flex-col items-center justify-start border-t border-line pt-5 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0">
-            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-2">Mã soát vé</p>
-            <QRCodeTicket value={booking.qrValue} size={128} />
-            <p className="mt-2 text-center text-[11px] leading-4 text-muted">
-              Mỗi mã dùng một lần. Không chia sẻ mã QR.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap gap-2 border-t border-line bg-paper/60 px-5 py-4">
-          <button type="button" onClick={() => downloadTicketFile(booking, event)} className="btn btn-primary btn-sm">
-            <Download size={14} />
-            Tải vé
-          </button>
-          <Link to="/my-tickets" className="btn btn-secondary btn-sm">
-            <QrCode size={14} />
-            Xem trong Vé của tôi
-          </Link>
-          <Link to="/" className="btn btn-ghost btn-sm ml-auto">
-            Về trang chủ
-            <ArrowRight size={14} />
-          </Link>
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          {paid && <Link to="/my-tickets" className="btn btn-primary">Xem vé của tôi</Link>}
+          {paid && <Link to="/my-tickets" className="btn btn-primary">Mở QR vé</Link>}
+          {!paid && !failed && <Link to={`/payment/pending?order=${encodeURIComponent(order.orderCode)}`} className="btn btn-primary">Theo dõi trạng thái</Link>}
+          <Link to="/events" className="btn btn-secondary">Danh sách sự kiện</Link>
         </div>
       </div>
-
-      <p className="mt-4 text-center text-[12px] text-muted">
-        Cần hỗ trợ? <Link to="/chatbot" className="link">Hỏi trợ lý Soundpass</Link> hoặc gọi 028 7300 2026.
-      </p>
     </div>
   );
 }

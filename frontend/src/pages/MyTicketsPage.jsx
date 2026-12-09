@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarClock, CalendarDays, History, Ticket, XCircle } from "lucide-react";
 import { getEventById } from "../data/events.js";
@@ -6,6 +6,8 @@ import { useAppStore } from "../store/appStore.js";
 import BookingCard from "../components/BookingCard.jsx";
 import EmptyState from "../components/EmptyState.jsx";
 import Modal from "../components/Modal.jsx";
+import { api } from "../services/api.js";
+import { useAuthStore } from "../store/authStore.js";
 
 const tabs = [
   { id: "upcoming", label: "Sắp diễn ra", icon: CalendarDays },
@@ -17,8 +19,24 @@ export default function MyTicketsPage() {
   const bookings = useAppStore((state) => state.bookings);
   const cancelBooking = useAppStore((state) => state.cancelBooking);
   const pushToast = useAppStore((state) => state.pushToast);
+  const addBooking = useAppStore((state) => state.addBooking);
+  const token = useAuthStore((state) => state.token);
   const [tab, setTab] = useState("upcoming");
   const [bookingToCancel, setBookingToCancel] = useState(null);
+
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    api.get("/orders")
+      .then((response) => {
+        if (!active) return;
+        const remoteBookings = response.data?.data || response.data || [];
+        const localIds = new Set(useAppStore.getState().bookings.map((item) => item.id));
+        remoteBookings.filter((item) => !localIds.has(item.id)).forEach(addBooking);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [token, addBooking]);
 
   const groups = useMemo(() => {
     const result = { upcoming: [], past: [], cancelled: [] };

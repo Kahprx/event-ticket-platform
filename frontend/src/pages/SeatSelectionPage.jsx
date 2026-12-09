@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Info, MapPin, ShieldCheck } from "lucide-react";
 import { getEventById } from "../data/events.js";
 import { eventLocationName } from "../utils/events.js";
@@ -15,6 +15,7 @@ import PriceSummary from "../components/PriceSummary.jsx";
 
 export default function SeatSelectionPage() {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const event = getEventById(id);
 
@@ -31,6 +32,17 @@ export default function SeatSelectionPage() {
   useEffect(() => {
     if (event && eventId !== event.id) startBooking(event.id);
   }, [event, eventId, startBooking]);
+
+  // Khi đi từ trang chi tiết bằng nút "Chọn vé này", khởi tạo 1 vé đúng loại.
+  useEffect(() => {
+    if (!event || event.seating?.type === "seated" || eventId !== event.id) return;
+    const ticketId = searchParams.get("ticket");
+    const ticket = event.ticketTypes?.find((item) => item.id === ticketId);
+    if (!ticket || ticket.total <= ticket.sold) return;
+    const current = useBookingStore.getState().quantities;
+    if (!current[ticket.id]) setQuantity(ticket.id, 1, Math.min(10, ticket.total - ticket.sold));
+    requestAnimationFrame(() => document.getElementById(`ticket-${ticket.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
+  }, [event, eventId, searchParams, setQuantity]);
 
   if (!event || event.status === "ended") {
     return (
@@ -144,6 +156,7 @@ export default function SeatSelectionPage() {
                   return (
                     <TicketTypeCard
                       key={type.id}
+                      id={`ticket-${type.id}`}
                       type={type}
                       quantity={activeQuantities[type.id] || 0}
                       onQuantityChange={(value) => setQuantity(type.id, value, Math.min(10, remaining))}

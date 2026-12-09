@@ -15,6 +15,7 @@ import MyTicketsPage from "./pages/MyTicketsPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
 import ChatbotPage from "./pages/ChatbotPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
+import ResetPasswordPage from "./pages/ResetPasswordPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 
 import AdminOverviewPage from "./pages/admin/AdminOverviewPage.jsx";
@@ -60,6 +61,7 @@ export default function App() {
         </Route>
 
         <Route path="login" element={<LoginPage />} />
+        <Route path="reset-password" element={<ResetPasswordPage />} />
 
         <Route
           path="admin"

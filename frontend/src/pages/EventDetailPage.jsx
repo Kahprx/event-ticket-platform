@@ -188,7 +188,7 @@ export default function EventDetailPage() {
                       <TicketTypeCard
                         key={type.id}
                         type={type}
-                        onSelect={() => navigate(`/events/${event.id}/select`)}
+                        onSelect={() => navigate(`/events/${event.id}/select?ticket=${encodeURIComponent(type.id)}`)}
                         ctaLabel="Chọn vé này"
                       />
                     ))}

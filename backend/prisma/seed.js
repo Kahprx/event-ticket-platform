@@ -2,6 +2,7 @@ import bcrypt from "bcrypt";
 import dotenv from "dotenv";
 import { PrismaClient } from "@prisma/client";
 import { fileURLToPath } from "node:url";
+import { categories, events, locations } from "../../frontend/src/data/events.js";
 
 dotenv.config({ path: fileURLToPath(new URL("../.env", import.meta.url)) });
 
@@ -77,7 +78,51 @@ async function main() {
     });
   }
 
-  console.log(`Seeded ${roles.length} roles and ${accounts.length} accounts.`);
+  for (const location of locations) {
+    await prisma.region.upsert({
+      where: { slug: location.id },
+      update: { description: location.region },
+      create: { slug: location.id, name: location.name, description: location.region },
+    });
+  }
+  for (const category of categories.filter((item) => item.id !== "all")) {
+    await prisma.category.upsert({
+      where: { slug: category.id },
+      update: { description: category.description },
+      create: { slug: category.id, name: category.name, description: category.description },
+    });
+  }
+  for (const event of events) {
+    const date = new Date(`${event.date}T${event.time || "19:00"}:00+07:00`);
+    const endDate = new Date(`${event.date}T${event.endTime || event.time || "21:00"}:00+07:00`);
+    const region = await prisma.region.findUniqueOrThrow({ where: { slug: event.locationId } });
+    const category = await prisma.category.findUniqueOrThrow({ where: { slug: event.category } });
+    const savedEvent = await prisma.event.upsert({
+      where: { slug: event.id },
+      update: {
+        title: event.name, description: event.description.join("\n\n"), imageUrl: event.image,
+        location: event.venue, address: event.address, organizer: event.organizer.name,
+        startDate: date, endDate, featured: event.featured, regionId: region.id, categoryId: category.id,
+        status: event.status === "on-sale" && date > new Date() ? "PUBLISHED" : "COMPLETED",
+      },
+      create: {
+        slug: event.id, title: event.name, description: event.description.join("\n\n"), imageUrl: event.image,
+        location: event.venue, address: event.address, organizer: event.organizer.name,
+        startDate: date, endDate, featured: event.featured, regionId: region.id, categoryId: category.id,
+        status: event.status === "on-sale" && date > new Date() ? "PUBLISHED" : "COMPLETED",
+      },
+    });
+    for (const type of event.ticketTypes) {
+      const ticketTypeId = `${event.id}__${type.id}`;
+      await prisma.ticketType.upsert({
+        where: { id: ticketTypeId },
+        update: { name: type.name, description: type.note || null, price: type.price, quantity: type.total, sold: type.sold, status: type.total <= type.sold ? "SOLD_OUT" : "ACTIVE" },
+        create: { id: ticketTypeId, eventId: savedEvent.id, name: type.name, description: type.note || null, price: type.price, quantity: type.total, sold: type.sold, status: type.total <= type.sold ? "SOLD_OUT" : "ACTIVE" },
+      });
+    }
+  }
+
+  console.log(`Seeded ${roles.length} roles, ${accounts.length} accounts, ${locations.length} regions, ${categories.length - 1} categories and ${events.length} events.`);
 }
 
 main()

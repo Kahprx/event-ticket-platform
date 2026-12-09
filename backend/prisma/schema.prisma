@@ -46,9 +46,22 @@ model User {
   activityLogs  ActivityLog[]
   notifications Notification[]
   conversations ChatConversation[]
+  passwordResetTokens PasswordResetToken[]
 
   @@index([roleKey, createdAt])
   @@index([status])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([expiresAt])
 }
 
 model Region {
@@ -115,6 +128,7 @@ model TicketType {
   price       Decimal  @db.Decimal(12, 2)
   quantity    Int
   sold        Int      @default(0)
+  reserved    Int      @default(0)
   saleStart   DateTime?
   saleEnd     DateTime?
   status      TicketTypeStatus @default(ACTIVE)
@@ -161,6 +175,7 @@ model Order {
   totalAmount   Decimal       @db.Decimal(12, 2)
   status        OrderStatus   @default(PENDING)
   paymentStatus PaymentStatus @default(PENDING)
+  expiresAt     DateTime?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
@@ -168,6 +183,7 @@ model Order {
   event       Event       @relation(fields: [eventId], references: [id], onDelete: Restrict)
   items       OrderItem[]
   tickets     Ticket[]
+  seatReservations SeatReservation[]
   payment     Payment?
 
   @@index([userId, createdAt])
@@ -182,6 +198,7 @@ model OrderItem {
   quantity     Int
   price        Decimal @db.Decimal(12, 2)
   subtotal     Decimal @db.Decimal(12, 2)
+  seatCodes    String[] @default([])
 
   order      Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
   ticketType TicketType @relation(fields: [ticketTypeId], references: [id], onDelete: Restrict)
@@ -205,6 +222,7 @@ model Ticket {
   ticketTypeId String
   status       TicketStatus @default(VALID)
   qrCode       String?  @db.Text
+  seatCode     String?
   createdAt    DateTime @default(now())
 
   order      Order      @relation(fields: [orderId], references: [id], onDelete: Restrict)
@@ -214,12 +232,29 @@ model Ticket {
 
   @@index([userId, createdAt])
   @@index([eventId])
+  @@unique([eventId, seatCode])
+}
+
+model SeatReservation {
+  id        String   @id @default(cuid())
+  eventId   String
+  seatCode  String
+  orderId   String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, seatCode])
+  @@index([expiresAt])
+  @@index([orderId])
 }
 
 model Payment {
   id              String        @id @default(cuid())
   orderId         String        @unique
   transactionCode String?       @unique @map("providerRef")
+  requestId       String?       @unique
   amount          Decimal       @db.Decimal(12, 2)
   method          String        @default("MOCK")
   status          PaymentStatus @default(PENDING)
