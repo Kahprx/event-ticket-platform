@@ -34,4 +34,6 @@ router.post("/roles", validateBody(roleCreateSchema), asyncHandler(controller.cr
 router.put("/roles/:key", validateBody(roleUpdateSchema), asyncHandler(controller.updateRole));
 router.delete("/roles/:key", asyncHandler(controller.deleteRole));
 
+router.get("/orders", asyncHandler(controller.listOrders));
+
 export default router;
