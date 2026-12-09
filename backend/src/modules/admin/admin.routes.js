@@ -11,6 +11,12 @@ import {
   customerUpdateSchema,
   roleCreateSchema,
   roleUpdateSchema,
+  regionCreateSchema,
+  regionUpdateSchema,
+  eventCreateSchema,
+  eventUpdateSchema,
+  ticketTypeCreateSchema,
+  ticketTypeUpdateSchema,
 } from "./admin.validation.js";
 
 const router = Router();
@@ -29,11 +35,28 @@ router.put("/customers/:id", validateBody(customerUpdateSchema), asyncHandler(co
 router.delete("/customers/:id", asyncHandler(controller.deleteCustomer));
 
 router.get("/roles", asyncHandler(controller.listRoles));
-router.get("/orders", asyncHandler(controller.listOrders));
 router.post("/roles", validateBody(roleCreateSchema), asyncHandler(controller.createRole));
 router.put("/roles/:key", validateBody(roleUpdateSchema), asyncHandler(controller.updateRole));
 router.delete("/roles/:key", asyncHandler(controller.deleteRole));
 
 router.get("/orders", asyncHandler(controller.listOrders));
+
+
+router.get("/regions", asyncHandler(controller.listRegions));
+router.post("/regions", validateBody(regionCreateSchema), asyncHandler(controller.createRegion));
+router.put("/regions/:id", validateBody(regionUpdateSchema), asyncHandler(controller.updateRegion));
+router.delete("/regions/:id", asyncHandler(controller.deleteRegion));
+
+router.get("/categories", asyncHandler(controller.listCategories));
+
+router.get("/events", asyncHandler(controller.listEvents));
+router.post("/events", validateBody(eventCreateSchema), asyncHandler(controller.createEvent));
+router.put("/events/:id", validateBody(eventUpdateSchema), asyncHandler(controller.updateEvent));
+router.delete("/events/:id", asyncHandler(controller.deleteEvent));
+
+router.get("/ticket-types", asyncHandler(controller.listTicketTypes));
+router.post("/ticket-types", validateBody(ticketTypeCreateSchema), asyncHandler(controller.createTicketType));
+router.put("/ticket-types/:id", validateBody(ticketTypeUpdateSchema), asyncHandler(controller.updateTicketType));
+router.delete("/ticket-types/:id", asyncHandler(controller.deleteTicketType));
 
 export default router;
