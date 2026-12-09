@@ -29,6 +29,7 @@ router.put("/customers/:id", validateBody(customerUpdateSchema), asyncHandler(co
 router.delete("/customers/:id", asyncHandler(controller.deleteCustomer));
 
 router.get("/roles", asyncHandler(controller.listRoles));
+router.get("/orders", asyncHandler(controller.listOrders));
 router.post("/roles", validateBody(roleCreateSchema), asyncHandler(controller.createRole));
 router.put("/roles/:key", validateBody(roleUpdateSchema), asyncHandler(controller.updateRole));
 router.delete("/roles/:key", asyncHandler(controller.deleteRole));

@@ -24,7 +24,9 @@ export default function PaymentPendingPage() {
     const refresh = async () => {
       try {
         const { data: response } = await api.get(`/orders/${encodeURIComponent(orderCode)}`);
-        const order = response.data || response;
+        const payload = response?.data ?? response;
+        const order = payload?.order ?? payload;
+        if (!order || typeof order !== "object") throw new Error("Invalid order response");
         if (!active) return;
         const local = { ...order, id: order.orderCode || order.id, eventId: order.eventId || order.event?.id, total: order.totalAmount ?? order.total, seats: order.seats || [], paymentMethod: order.paymentMethod || "MoMo", eventName: order.event?.title };
         setBooking(local);
@@ -75,16 +77,16 @@ export default function PaymentPendingPage() {
       <div className="container-page max-w-2xl py-12">
         <EmptyState
           icon={Clock3}
-          title={loadError ? "Kh?ng th? t?i ??n thanh to?n" : "?ang t?i ??n thanh to?n..."}
-          description={loadError || "?ang ki?m tra tr?ng th?i ??n h?ng, vui l?ng ch? trong gi?y l?t."}
-          actionLabel="V? c?a t?i"
-          actionTo="/my-tickets"
+          title={loadError ? "Không tải được đơn thanh toán" : "Đang tải đơn thanh toán..."}
+          description={loadError || "Đang kiểm tra trạng thái đơn hàng, vui lòng chờ trong giây lát."}
+          actionLabel={loadError ? "Thử lại" : "Vé của tôi"}
+          actionTo={loadError ? `/payment/pending?order=${encodeURIComponent(orderCode)}` : "/my-tickets"}
         />
       </div>
     );
   }
 
-  const eventName = booking?.eventName || booking?.event?.title || "S? ki?n";
+  const eventName = booking?.eventName || booking?.event?.title || "Sự kiện";
 
   return (
     <div className="container-page max-w-2xl py-9 sm:py-12">

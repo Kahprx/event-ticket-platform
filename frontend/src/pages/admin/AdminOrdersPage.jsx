@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Eye, Search } from "lucide-react";
-import { recentOrders } from "../../data/admin.js";
+import { api } from "../../services/api.js";
 import { formatVnd } from "../../utils/format.js";
 import Modal from "../../components/Modal.jsx";
 import StatusBadge from "../../components/StatusBadge.jsx";
@@ -11,15 +11,32 @@ export default function AdminOrdersPage() {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [detail, setDetail] = useState(null);
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    api.get("/admin/orders")
+      .then(({ data }) => {
+        const payload = data?.data ?? data;
+        if (active) setOrders(payload?.orders || []);
+      })
+      .catch((error) => {
+        if (active) setLoadError(error.response?.data?.message || "Không tải được danh sách đơn hàng.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   const filtered = useMemo(() => {
     const keyword = query.trim().toLowerCase();
-    return recentOrders.filter((order) => {
+    return orders.filter((order) => {
       const matchQuery = !keyword || `${order.id} ${order.customer} ${order.event}`.toLowerCase().includes(keyword);
       const matchStatus = status === "all" || order.status === status;
       return matchQuery && matchStatus;
     });
-  }, [query, status]);
+  }, [orders, query, status]);
 
   const revenue = filtered.filter((order) => order.status === "paid").reduce((sum, order) => sum + order.amount, 0);
 
@@ -47,10 +64,15 @@ export default function AdminOrdersPage() {
             <option value="paid">Đã thanh toán</option>
             <option value="pending">Chờ thanh toán</option>
             <option value="refunded">Đã hoàn tiền</option>
+            <option value="cancelled">Thất bại / đã hủy</option>
           </select>
         </div>
 
-        {filtered.length === 0 ? (
+        {loadError ? (
+          <div className="m-4 rounded-lg border border-danger/20 bg-danger-soft px-4 py-3 text-sm text-danger">{loadError}</div>
+        ) : loading ? (
+          <div className="p-8 text-center text-sm text-muted">Đang tải đơn hàng...</div>
+        ) : filtered.length === 0 ? (
           <div className="p-4"><EmptyState icon={Search} title="Không có đơn hàng phù hợp" description="Thử đổi từ khóa hoặc trạng thái." /></div>
         ) : (
           <TableShell head={["Mã đơn", "Khách hàng", "Sự kiện", "Phương thức", "Tổng tiền", "Trạng thái", "Thời gian", ""]}>
@@ -62,7 +84,7 @@ export default function AdminOrdersPage() {
                 <td className="whitespace-nowrap px-4 py-3 text-muted">{order.method}</td>
                 <td className="whitespace-nowrap px-4 py-3"><Currency value={order.amount} /></td>
                 <td className="whitespace-nowrap px-4 py-3"><StatusBadge status={order.status} /></td>
-                <td className="whitespace-nowrap px-4 py-3 text-[12px] text-muted">{order.createdAt}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-[12px] text-muted">{new Date(order.createdAt).toLocaleString("vi-VN")}</td>
                 <td className="px-4 py-3">
                   <button type="button" onClick={() => setDetail(order)} className="btn btn-ghost btn-sm px-2" aria-label={`Xem đơn ${order.id}`}>
                     <Eye size={14} />
