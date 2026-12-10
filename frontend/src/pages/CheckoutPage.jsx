@@ -6,29 +6,27 @@ import {
   BadgeCheck,
   Building2,
   CheckCircle2,
-  CreditCard,
   LockKeyhole,
-  Smartphone,
   Tag,
   Ticket,
   Wallet,
   X,
 } from "lucide-react";
-import { getEventById } from "../data/events.js";
+import { catalogApi } from "../services/catalogApi.js";
 import { eventLocationName } from "../utils/events.js";
-import { createBookingCode, formatLongDate, formatTime, formatVnd } from "../utils/format.js";
+import { formatLongDate, formatTime, formatVnd } from "../utils/format.js";
 import { calculateTotal, findPromo, getSelection } from "../utils/pricing.js";
 import { useAppStore } from "../store/appStore.js";
 import { useBookingStore } from "../store/bookingStore.js";
 import Stepper from "../components/Stepper.jsx";
 import PriceSummary from "../components/PriceSummary.jsx";
 import EmptyState from "../components/EmptyState.jsx";
+import { api } from "../services/api.js";
+import { useAuthStore } from "../store/authStore.js";
 
 const paymentMethods = [
-  { id: "MoMo", icon: Smartphone, description: "Quét mã QR trong ứng dụng MoMo" },
-  { id: "VNPay", icon: Wallet, description: "Chuyển qua ví điện tử VNPay" },
-  { id: "Thẻ ngân hàng", icon: CreditCard, description: "Visa, Mastercard, Napas" },
-  { id: "Chuyển khoản", icon: Building2, description: "Chuyển khoản ngân hàng thủ công" },
+  { id: "MB Bank", icon: Building2, description: "Quét VietQR, chuyển đúng số tiền và nội dung; SePay tự xác nhận" },
+  { id: "MoMo", icon: Wallet, description: "Thanh toán qua cổng MoMo; máy chủ xác nhận giao dịch" },
 ];
 
 const validateCustomer = (form) => {
@@ -45,7 +43,6 @@ const formatCountdown = (seconds) =>
 export default function CheckoutPage() {
   const navigate = useNavigate();
   const user = useAppStore((state) => state.user);
-  const addBooking = useAppStore((state) => state.addBooking);
   const pushToast = useAppStore((state) => state.pushToast);
 
   const eventId = useBookingStore((state) => state.eventId);
@@ -68,11 +65,11 @@ export default function CheckoutPage() {
     phone: storedCustomer.phone || user?.phone || "",
   }));
   const [errors, setErrors] = useState({});
-  const [paymentMethod, setPaymentMethod] = useState("MoMo");
+  const [paymentMethod, setPaymentMethod] = useState("MB Bank");
   const [promoInput, setPromoInput] = useState(promoCode || "");
   const [promoError, setPromoError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(600);
+  const [secondsLeft, setSecondsLeft] = useState(1800);
 
   useEffect(() => {
     const timer = setInterval(() => setSecondsLeft((value) => Math.max(0, value - 1)), 1000);
@@ -119,6 +116,15 @@ export default function CheckoutPage() {
     setPromoError("");
   };
 
+  const copyText = async (text) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      pushToast({ type: "success", title: "Đã sao chép", message: text });
+    } catch {
+      pushToast({ type: "error", title: "Không sao chép được", message: "Vui lòng chọn và copy thủ công." });
+    }
+  };
+
   const submit = (eventForm) => {
     eventForm?.preventDefault?.();
     if (submitting) return;
@@ -134,40 +140,29 @@ export default function CheckoutPage() {
       return;
     }
 
+    const token = useAuthStore.getState().token;
+    if (!token) {
+      pushToast({ type: "error", title: "Cần đăng nhập", message: "Đăng nhập để tạo đơn và theo dõi thanh toán." });
+      navigate("/login");
+      return;
+    }
     setSubmitting(true);
-
-    // Giả lập cổng thanh toán. Khi có backend, thay bằng axios.post('/bookings').
-    setTimeout(() => {
-      const firstItem = selection.items[0];
-      const bookingId = createBookingCode();
-      const booking = {
-        id: bookingId,
-        eventId: event.id,
-        status: "confirmed",
-        bookedAt: new Date().toISOString(),
-        seats,
-        zone: firstItem?.id || "",
-        zoneName: firstItem?.name || "",
-        unitPrice: firstItem?.price || event.priceFrom,
-        quantity: selection.count,
-        subtotal: selection.subtotal,
-        fee: selection.fee,
-        discount,
-        total,
-        customer: {
-          name: form.name.trim(),
-          email: form.email.trim(),
-          phone: form.phone.replace(/\s/g, ""),
-        },
-        paymentMethod,
-        // Mã QR phải trùng mã đặt vé.
-        qrValue: `SOUNDPASS|${bookingId}|${event.id}|${seats.length ? seats.join(",") : `${firstItem?.id}x${selection.count}`}`,
-      };
-
-      addBooking(booking);
-      resetBooking();
-      navigate(`/payment/success?booking=${bookingId}`, { replace: true });
-    }, 1100);
+    const items = selection.items.map((item) => ({
+      ticketTypeId: item.id,
+      quantity: item.quantity,
+      seatCodes: item.seats || [],
+    }));
+    api.post("/orders", { eventId: event.id, items, promoCode: promoApplied?.code || "", customer: form, paymentMethod: paymentMethod === "MB Bank" ? "MBBANK" : "MOMO" })
+      .then(({ data: response }) => {
+        const result = response.data || response;
+        resetBooking();
+        if (result.payUrl) window.location.assign(result.payUrl);
+        else navigate(`/payment/pending?order=${encodeURIComponent(result.order.orderCode)}`, { replace: true });
+      })
+      .catch((error) => {
+        pushToast({ type: "error", title: "Không tạo được thanh toán", message: error.response?.data?.message || "Vui lòng thử lại." });
+      })
+      .finally(() => setSubmitting(false));
   };
 
   const fieldClass = (field) => `input ${errors[field] ? "border-danger" : ""}`;
@@ -353,9 +348,126 @@ export default function CheckoutPage() {
                 );
               })}
             </div>
+            {false && paymentMethod === "Thẻ ngân hàng" && (
+              <div className="mt-3 rounded-lg border border-line bg-paper/50 p-3.5">
+                <div className="mb-3 flex items-center gap-2">
+                  <CreditCard size={16} className="text-accent" />
+                  <h3 className="text-[13px] font-bold text-ink-900">Thông tin thẻ ngân hàng</h3>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="field sm:col-span-2">
+                    <label className="field-label" htmlFor="card-number">Số thẻ *</label>
+                    <input
+                      id="card-number"
+                      inputMode="numeric"
+                      autoComplete="cc-number"
+                      className={fieldClass("cardNumber")}
+                      value={card.number}
+                      onChange={(event) => updateCard("number", formatCardNumber(event.target.value))}
+                      placeholder="4242 4242 4242 4242"
+                      aria-invalid={Boolean(paymentErrors.cardNumber)}
+                    />
+                    {paymentErrors.cardNumber && <p className="field-error">{paymentErrors.cardNumber}</p>}
+                  </div>
+                  <div className="field sm:col-span-2">
+                    <label className="field-label" htmlFor="card-holder">Tên chủ thẻ *</label>
+                    <input
+                      id="card-holder"
+                      autoComplete="cc-name"
+                      className={fieldClass("cardHolder")}
+                      value={card.holder}
+                      onChange={(event) => updateCard("holder", event.target.value)}
+                      placeholder="NGUYEN VAN A"
+                      aria-invalid={Boolean(paymentErrors.cardHolder)}
+                    />
+                    {paymentErrors.cardHolder && <p className="field-error">{paymentErrors.cardHolder}</p>}
+                  </div>
+                  <div className="field">
+                    <label className="field-label" htmlFor="card-expiry">Hạn thẻ *</label>
+                    <input
+                      id="card-expiry"
+                      inputMode="numeric"
+                      autoComplete="cc-exp"
+                      maxLength={5}
+                      className={fieldClass("cardExpiry")}
+                      value={card.expiry}
+                      onChange={(event) => {
+                        const digits = event.target.value.replace(/\D/g, "").slice(0, 4);
+                        updateCard("expiry", digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits);
+                      }}
+                      placeholder="MM/YY"
+                      aria-invalid={Boolean(paymentErrors.cardExpiry)}
+                    />
+                    {paymentErrors.cardExpiry && <p className="field-error">{paymentErrors.cardExpiry}</p>}
+                  </div>
+                  <div className="field">
+                    <label className="field-label" htmlFor="card-cvv">CVV *</label>
+                    <input
+                      id="card-cvv"
+                      type="password"
+                      inputMode="numeric"
+                      autoComplete="cc-csc"
+                      maxLength={4}
+                      className={fieldClass("cardCvv")}
+                      value={card.cvv}
+                      onChange={(event) => updateCard("cvv", event.target.value.replace(/\D/g, ""))}
+                      placeholder="123"
+                      aria-invalid={Boolean(paymentErrors.cardCvv)}
+                    />
+                    {paymentErrors.cardCvv && <p className="field-error">{paymentErrors.cardCvv}</p>}
+                  </div>
+                </div>
+                <p className="mt-2 text-[11px] text-muted-2">Chỉ lưu 4 số cuối của thẻ để hiển thị ở bước xác nhận; không lưu toàn bộ số thẻ.</p>
+              </div>
+            )}
+
+            {false && paymentMethod === "Chuyển khoản" && (
+              <div className="mt-3 rounded-lg border border-line bg-paper/50 p-3.5">
+                <div className="mb-3 flex items-center gap-2">
+                  <Building2 size={16} className="text-accent" />
+                  <h3 className="text-[13px] font-bold text-ink-900">Chi tiết chuyển khoản</h3>
+                </div>
+                <dl className="grid gap-2.5 text-[12px] sm:grid-cols-2">
+                  <div>
+                    <dt className="text-muted-2">Ngân hàng</dt>
+                    <dd className="mt-0.5 font-semibold text-ink-900">{BANK_ACCOUNT.bank}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-2">Số tài khoản</dt>
+                    <dd className="mt-0.5 font-mono font-semibold text-ink-900">{BANK_ACCOUNT.account}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-2">Chủ tài khoản</dt>
+                    <dd className="mt-0.5 font-semibold text-ink-900">{BANK_ACCOUNT.holder}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-2">Số tiền</dt>
+                    <dd className="mt-0.5 font-display text-[15px] font-extrabold text-accent-dark">{formatVnd(total)}</dd>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <dt className="text-muted-2">Nội dung chuyển khoản *</dt>
+                  <dd className="mt-0.5 text-[13px] text-muted">Thông tin số tiền và nội dung sẽ được máy chủ gắn vào đơn thanh toán.</dd>
+                  </div>
+                </dl>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button type="button" onClick={() => copyText(BANK_ACCOUNT.account.replace(/\s/g, ""))} className="btn btn-secondary btn-sm">
+                    <Copy size={13} />
+                    Copy STK
+                  </button>
+                  <button type="button" onClick={() => copyText(transferNote)} className="btn btn-secondary btn-sm">
+                    <Copy size={13} />
+                    Copy nội dung CK
+                  </button>
+                </div>
+                {paymentErrors.transfer && <p className="field-error mt-1.5">{paymentErrors.transfer}</p>}
+              </div>
+            )}
+
             <p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted">
               <AlertCircle size={13} />
-              Demo không kết nối cổng thanh toán thật. Không nhập thông tin thẻ.
+              {paymentMethod === "MB Bank"
+                ? "Chuyển khoản vào MB Bank với đúng số tiền và nội dung trên QR. Server xác nhận tự động khi SePay báo tiền vào."
+                : "Thanh toán qua MoMo. Chỉ máy chủ mới xác nhận trạng thái sau khi nhận IPN hợp lệ."}
             </p>
           </section>
 
@@ -383,7 +495,7 @@ export default function CheckoutPage() {
           />
           <p className="mt-2 flex items-center justify-center gap-1.5 text-[11px] text-muted-2">
             <CheckCircle2 size={13} className="text-success" />
-            Thông tin được bảo mật · không lưu thông tin thẻ
+            Thanh toán an toàn · không nhập thông tin thẻ trên trang
           </p>
         </aside>
       </form>

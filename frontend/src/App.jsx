@@ -10,10 +10,12 @@ import EventDetailPage from "./pages/EventDetailPage.jsx";
 import SeatSelectionPage from "./pages/SeatSelectionPage.jsx";
 import CheckoutPage from "./pages/CheckoutPage.jsx";
 import PaymentResultPage from "./pages/PaymentResultPage.jsx";
+import PaymentPendingPage from "./pages/PaymentPendingPage.jsx";
 import MyTicketsPage from "./pages/MyTicketsPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
 import ChatbotPage from "./pages/ChatbotPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
+import ResetPasswordPage from "./pages/ResetPasswordPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 
 import AdminOverviewPage from "./pages/admin/AdminOverviewPage.jsx";
@@ -49,6 +51,7 @@ export default function App() {
           <Route path="events/:id" element={<EventDetailPage />} />
           <Route path="events/:id/select" element={<SeatSelectionPage />} />
           <Route path="checkout" element={<CheckoutPage />} />
+          <Route path="payment/pending" element={<PaymentPendingPage />} />
           <Route path="payment/:result" element={<PaymentResultPage />} />
           <Route path="payment-result" element={<PaymentResultPage />} />
           <Route path="my-tickets" element={<MyTicketsPage />} />
@@ -58,6 +61,7 @@ export default function App() {
         </Route>
 
         <Route path="login" element={<LoginPage />} />
+        <Route path="reset-password" element={<ResetPasswordPage />} />
 
         <Route
           path="admin"

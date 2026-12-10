@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarClock, CalendarDays, History, Ticket, XCircle } from "lucide-react";
 import { getEventById } from "../data/events.js";
@@ -6,6 +6,8 @@ import { useAppStore } from "../store/appStore.js";
 import BookingCard from "../components/BookingCard.jsx";
 import EmptyState from "../components/EmptyState.jsx";
 import Modal from "../components/Modal.jsx";
+import { api } from "../services/api.js";
+import { useAuthStore } from "../store/authStore.js";
 
 const tabs = [
   { id: "upcoming", label: "Sắp diễn ra", icon: CalendarDays },
@@ -17,8 +19,24 @@ export default function MyTicketsPage() {
   const bookings = useAppStore((state) => state.bookings);
   const cancelBooking = useAppStore((state) => state.cancelBooking);
   const pushToast = useAppStore((state) => state.pushToast);
+  const addBooking = useAppStore((state) => state.addBooking);
+  const token = useAuthStore((state) => state.token);
   const [tab, setTab] = useState("upcoming");
   const [bookingToCancel, setBookingToCancel] = useState(null);
+
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    api.get("/orders")
+      .then((response) => {
+        if (!active) return;
+        const remoteBookings = response.data?.data || response.data || [];
+        const localIds = new Set(useAppStore.getState().bookings.map((item) => item.id));
+        remoteBookings.filter((item) => !localIds.has(item.id)).forEach(addBooking);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [token, addBooking]);
 
   const groups = useMemo(() => {
     const result = { upcoming: [], past: [], cancelled: [] };
@@ -63,7 +81,7 @@ export default function MyTicketsPage() {
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-accent">Tài khoản</p>
           <h1 className="mt-1 font-display text-2xl font-extrabold text-ink-900 sm:text-[30px]">Vé của tôi</h1>
-          <p className="mt-1.5 text-[13px] text-muted">Lưu trữ vé điện tử và mã QR của các đơn đã đặt.</p>
+          <p className="mt-1.5 text-[13px] text-muted">Lưu trữ vé điện tử và mã QR của các đơn đã thanh toán.</p>
         </div>
         <Link to="/events" className="btn btn-primary btn-sm">Đặt vé khác</Link>
       </div>
@@ -106,7 +124,7 @@ export default function MyTicketsPage() {
           }
           description={
             tab === "upcoming"
-              ? "Tìm một đêm nhạc phù hợp và đặt vé để xem mã QR tại đây."
+              ? "Tìm một đêm nhạc phù hợp, đặt vé và thanh toán để xem mã QR tại đây."
               : "Các vé đã qua hoặc đã hủy sẽ được lưu lại ở đây."
           }
           actionLabel={tab === "upcoming" ? "Khám phá sự kiện" : undefined}

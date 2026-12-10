@@ -7,8 +7,9 @@ export function notFound(_req, _res, next) {
 export function errorHandler(error, _req, res, _next) {
   const status = error instanceof AppError ? error.statusCode : 500;
   if (status >= 500) console.error(error);
+  const message = error instanceof AppError ? error.message : "Internal server error";
   res.status(status).json({
     success: false,
-    message: status >= 500 ? "Internal server error" : error.message,
+    message,
   });
 }

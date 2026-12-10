@@ -1,0 +1,29 @@
+databases:
+  - name: soundpass-db
+    databaseName: soundpass
+    user: soundpass
+    plan: free
+
+services:
+  - type: web
+    name: soundpass
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev && npm run prisma:generate -w backend && VITE_API_URL=/api npm run build -w frontend
+    startCommand: npm run start:render -w backend
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: soundpass-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SEPAY_WEBHOOK_API_KEY
+        sync: false
+      - key: MBANK_ACCOUNT_NUMBER
+        sync: false
+      - key: MBANK_ACCOUNT_NAME
+        sync: false

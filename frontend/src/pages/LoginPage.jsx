@@ -31,6 +31,8 @@ export default function LoginPage() {
   const [mode, setMode] = useState("login");
   const [backendError, setBackendError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotSent, setForgotSent] = useState(false);
 
   const {
     register,
@@ -108,6 +110,20 @@ export default function LoginPage() {
     reset();
   };
 
+  const requestReset = async (event) => {
+    event.preventDefault();
+    setBackendError(null);
+    setSubmitting(true);
+    try {
+      await api.post("/auth/forgot-password", { email: forgotEmail.trim() });
+      setForgotSent(true);
+    } catch (error) {
+      setBackendError(error.response?.data?.message || "Không gửi được yêu cầu. Vui lòng thử lại.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <div className="grid min-h-screen lg:grid-cols-[0.9fr_1.1fr]">
       {/* Trái: giải thích ngắn, không dùng gradient hay hình trang trí */}
@@ -145,7 +161,7 @@ export default function LoginPage() {
         <div className="lg:hidden"><Brand /></div>
 
         <div className="mx-auto w-full max-w-md flex-1 pt-10 lg:pt-16">
-          <div className="mb-6 flex gap-1 border-b border-line">
+          {mode !== "forgot" && <div className="mb-6 flex gap-1 border-b border-line">
             {[
               { id: "login", label: "Đăng nhập" },
               { id: "register", label: "Đăng ký" },
@@ -163,15 +179,13 @@ export default function LoginPage() {
                 {item.label}
               </button>
             ))}
-          </div>
+          </div>}
 
           <h2 className="font-display text-2xl font-extrabold text-ink-900">
-            {mode === "login" ? "Chào bạn trở lại" : "Tạo tài khoản"}
+            {mode === "login" ? "Chào bạn trở lại" : mode === "forgot" ? "Quên mật khẩu" : "Tạo tài khoản"}
           </h2>
           <p className="mt-1.5 text-[13px] text-muted">
-            {mode === "login"
-              ? "Nhập email và mật khẩu để tiếp tục."
-              : "Điền thông tin để lưu vé và nhận nhắc lịch."}
+            {mode === "login" ? "Nhập email và mật khẩu để tiếp tục." : mode === "forgot" ? "Nhập email tài khoản. Nếu email đã đăng ký, chúng tôi sẽ gửi liên kết đặt mật khẩu mới." : "Điền thông tin để lưu vé và nhận nhắc lịch."}
           </p>
 
           {needAdmin && (
@@ -184,14 +198,25 @@ export default function LoginPage() {
           {backendError && (
             <div className="mt-5">
               <ErrorState
-                title={mode === "login" ? "Chưa thể đăng nhập" : "Chưa thể đăng ký"}
+                title={mode === "login" ? "Chưa thể đăng nhập" : mode === "forgot" ? "Chưa gửi được email" : "Chưa thể đăng ký"}
                 description={backendError}
                 onRetry={() => setBackendError(null)}
               />
             </div>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4">
+          {mode === "forgot" ? (
+            forgotSent ? (
+              <div className="mt-6 rounded-lg border border-success/25 bg-success-soft p-4 text-sm leading-6 text-ink-800">
+                Nếu email này đã đăng ký và email đặt lại đã được cấu hình, hướng dẫn sẽ đến hộp thư của bạn. Hãy kiểm tra cả thư mục spam.
+              </div>
+            ) : (
+              <form onSubmit={requestReset} className="mt-6 space-y-4">
+                <div className="field"><label className="field-label" htmlFor="forgot-email">Email</label><input id="forgot-email" type="email" required value={forgotEmail} onChange={(event) => setForgotEmail(event.target.value)} className="input" placeholder="email@example.com" /></div>
+                <button type="submit" disabled={submitting} className="btn btn-primary btn-block btn-lg">{submitting ? "Đang gửi..." : "Gửi liên kết đặt lại"}</button>
+              </form>
+            )
+          ) : <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4">
             {mode === "register" && (
               <div className="field">
                 <label className="field-label" htmlFor="auth-name">Họ và tên</label>
@@ -204,6 +229,8 @@ export default function LoginPage() {
               <input id="auth-email" type="email" className={`input ${errors.email ? "border-danger" : ""}`} placeholder="email@example.com" {...register("email")} />
               {errors.email && <p className="field-error">{errors.email.message}</p>}
             </div>
+
+            {mode === "login" && <button type="button" onClick={() => { setMode("forgot"); setBackendError(null); setForgotSent(false); setForgotEmail(""); }} className="link text-[13px]">Quên mật khẩu?</button>}
             <div className="field">
               <label className="field-label" htmlFor="auth-password">Mật khẩu</label>
               <input id="auth-password" type="password" className={`input ${errors.password ? "border-danger" : ""}`} placeholder="Ít nhất 8 ký tự" {...register("password")} />
@@ -214,7 +241,9 @@ export default function LoginPage() {
               {submitting ? "Đang xử lý..." : mode === "login" ? "Đăng nhập" : "Tạo tài khoản"}
               {!submitting && <ArrowRight size={16} />}
             </button>
-          </form>
+          </form>}
+
+          {mode === "forgot" && <button type="button" onClick={() => switchMode("login")} className="btn btn-secondary btn-block mt-4">Quay lại đăng nhập</button>}
 
           <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-wide text-muted-2">
             <span className="h-px flex-1 bg-line" />

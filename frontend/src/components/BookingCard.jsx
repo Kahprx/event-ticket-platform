@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Download, MapPin, QrCode, XCircle } from "lucide-react";
+import { Clock3, Download, MapPin, QrCode, XCircle } from "lucide-react";
 import { formatLongDate, formatTime, formatVnd } from "../utils/format.js";
 import { eventLocationName } from "../utils/events.js";
+import { isBookingPaid } from "../utils/bookings.js";
 import StatusBadge from "./StatusBadge.jsx";
 import QRCodeTicket from "./QRCodeTicket.jsx";
 
 export const downloadTicketFile = (booking, event) => {
+  if (!isBookingPaid(booking)) return;
   const content = [
     "SOUNDPASS — VÉ ĐIỆN TỬ",
     "--------------------------------",
@@ -15,7 +17,7 @@ export const downloadTicketFile = (booking, event) => {
     `Thời gian: ${formatTime(event.time)} · ${formatLongDate(event.date)}`,
     `Địa điểm: ${event.venue}, ${eventLocationName(event)}`,
     `Khu vực: ${booking.zoneName}`,
-    booking.seats.length > 0 ? `Ghế: ${booking.seats.join(", ")}` : `Số lượng: ${booking.quantity} vé`,
+    booking.seats?.length > 0 ? `Ghế: ${booking.seats.join(", ")}` : `Số lượng: ${booking.quantity} vé`,
     `Tổng tiền: ${formatVnd(booking.total)}`,
     `Phương thức: ${booking.paymentMethod}`,
     "",
@@ -47,7 +49,11 @@ export default function BookingCard({ booking, event, onCancel }) {
   if (!event) return null;
 
   const eventDate = new Date(`${event.date}T${event.time}:00`);
-  const canCancel = booking.status === "confirmed" && eventDate.getTime() - Date.now() > 48 * 60 * 60 * 1000;
+  const paid = isBookingPaid(booking);
+  const ticketCodes = booking.ticketCodes || [booking.qrValue].filter(Boolean);
+  const canCancel =
+    ["pending", "confirmed"].includes(booking.status) &&
+    eventDate.getTime() - Date.now() > 48 * 60 * 60 * 1000;
   const isPast = eventDate < new Date() || booking.status === "used";
 
   return (
@@ -85,15 +91,15 @@ export default function BookingCard({ booking, event, onCancel }) {
         <Info label="Mã đặt vé" value={booking.id} mono />
         <Info label="Khu vực" value={booking.zoneName} />
         <Info
-          label={booking.seats.length > 0 ? "Ghế" : "Số lượng"}
-          value={booking.seats.length > 0 ? booking.seats.join(", ") : `${booking.quantity} vé`}
+          label={booking.seats?.length > 0 ? "Ghế" : "Số lượng"}
+          value={booking.seats?.length > 0 ? booking.seats.join(", ") : `${booking.quantity} vé`}
         />
         <Info label="Tổng tiền" value={formatVnd(booking.total)} />
       </div>
 
-      {showQr && (
+      {paid && showQr && (
         <div className="flex flex-col items-start gap-3 border-t border-line px-3.5 py-3 sm:flex-row sm:items-center">
-          <QRCodeTicket value={booking.qrValue} size={112} />
+          {ticketCodes.map((code) => <QRCodeTicket key={code} value={code} size={112} />)}
           <div className="text-[12px] text-muted">
             <p className="font-semibold text-ink-900">Đưa mã này cho nhân viên soát vé</p>
             <p className="mt-1 max-w-xs">
@@ -104,14 +110,23 @@ export default function BookingCard({ booking, event, onCancel }) {
       )}
 
       <div className="flex flex-wrap items-center gap-1.5 border-t border-line px-3.5 py-2">
-        <button type="button" onClick={() => setShowQr((value) => !value)} className="btn btn-secondary btn-sm">
-          <QrCode size={14} />
-          {showQr ? "Ẩn QR" : "Xem QR"}
-        </button>
-        <button type="button" onClick={() => downloadTicketFile(booking, event)} className="btn btn-ghost btn-sm">
-          <Download size={14} />
-          Tải vé
-        </button>
+        {paid ? (
+          <>
+            <button type="button" onClick={() => setShowQr((value) => !value)} className="btn btn-secondary btn-sm">
+              <QrCode size={14} />
+              {showQr ? "Ẩn QR" : "Xem QR"}
+            </button>
+            <button type="button" onClick={() => downloadTicketFile(booking, event)} className="btn btn-ghost btn-sm">
+              <Download size={14} />
+              Tải vé
+            </button>
+          </>
+        ) : (
+          <Link to={`/payment/pending?booking=${booking.id}`} className="btn btn-primary btn-sm">
+            <Clock3 size={14} />
+            Thanh toán để xem vé
+          </Link>
+        )}
         <Link to={`/events/${event.id}`} className="btn btn-ghost btn-sm">
           Chi tiết
         </Link>
